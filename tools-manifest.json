@@ -1,0 +1,70 @@
+{
+  "api_name": "cronometer",
+  "base_url": "https://cronometer.com",
+  "description": "Read your Cronometer diary, nutrients, targets, biometrics, exercises, notes, and fasting history from the terminal",
+  "mcp_ready": "full",
+  "http_transport": "browser-chrome-h2",
+  "auth": {
+    "type": "none",
+    "env_vars": [
+      "CRONOMETER_USERNAME",
+      "CRONOMETER_PASSWORD"
+    ],
+    "env_var_specs": [
+      {
+        "name": "CRONOMETER_USERNAME",
+        "kind": "auth_flow_input",
+        "required": false,
+        "sensitive": true,
+        "description": "Cronometer login email; read only by `auth login`, never stored."
+      },
+      {
+        "name": "CRONOMETER_PASSWORD",
+        "kind": "auth_flow_input",
+        "required": false,
+        "sensitive": true,
+        "description": "Cronometer password; read only by `auth login`, never stored."
+      }
+    ]
+  },
+  "required_headers": [],
+  "tools": [
+    {
+      "name": "export-raw_get",
+      "description": "Download a raw CSV export for a date range using an export nonce. Required: nonce, generate, start, end.",
+      "method": "GET",
+      "path": "/export",
+      "no_auth": true,
+      "params": [
+        {
+          "name": "nonce",
+          "type": "string",
+          "location": "query",
+          "description": "Short-lived export token from GWT generateAuthorizationToken (see `auth token`).",
+          "required": true
+        },
+        {
+          "name": "generate",
+          "type": "string",
+          "location": "query",
+          "description": "Export kind.",
+          "required": true
+        },
+        {
+          "name": "start",
+          "type": "string",
+          "location": "query",
+          "description": "Start date YYYY-MM-DD.",
+          "required": true
+        },
+        {
+          "name": "end",
+          "type": "string",
+          "location": "query",
+          "description": "End date YYYY-MM-DD.",
+          "required": true
+        }
+      ]
+    }
+  ]
+}

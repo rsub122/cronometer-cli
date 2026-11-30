@@ -1,0 +1,66 @@
+# GoReleaser v2 config. Builds cronometer-pp-cli and cronometer-pp-mcp for
+# macOS, Linux and Windows (amd64, arm64) and publishes archives plus
+# checksums.txt to the GitHub release for each v* tag.
+version: 2
+project_name: cronometer-pp-cli
+
+before:
+  hooks:
+    - go mod download
+
+builds:
+  - id: cronometer-pp-cli
+    main: ./cmd/cronometer-pp-cli
+    binary: cronometer-pp-cli
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X github.com/rsub122/cronometer-pp-cli/internal/cli.version={{ .Version }}
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+  - id: cronometer-pp-mcp
+    main: ./cmd/cronometer-pp-mcp
+    binary: cronometer-pp-mcp
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+
+archives:
+  - id: default
+    ids: [cronometer-pp-cli, cronometer-pp-mcp]
+    formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - LICENSE
+      - NOTICE
+      - THIRD_PARTY_NOTICES
+      - README.md
+      - CHANGELOG.md
+      - SKILL.md
+
+checksum:
+  name_template: checksums.txt
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  disable: true
+
+release:
+  github:
+    owner: rsub122
+    name: cronometer-pp-cli
+  draft: false
+  prerelease: auto
+  mode: keep-existing

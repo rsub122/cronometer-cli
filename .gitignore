@@ -1,0 +1,22 @@
+# Root-anchored so cmd/<binary>/ source stays tracked.
+/cronometer-pp-cli
+/cronometer-pp-cli.exe
+/cronometer-pp-mcp
+/cronometer-pp-mcp.exe
+/bin/
+/build/
+/dist/
+
+# Never commit personal data or credentials
+session*.json
+live-check/
+*.har
+raw/
+.env*
+*ledger*.jsonl
+v02-ledger.jsonl
+*.cookies
+cookies*.txt
+
+# Export allowance ledger (v0.4.11; lives next to the session, never commit)
+export-ledger.json*

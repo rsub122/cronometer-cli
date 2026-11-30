@@ -1,0 +1,145 @@
+# cronometer-pp-cli
+
+[![CI](https://github.com/rsub122/cronometer-pp-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/rsub122/cronometer-pp-cli/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/rsub122/cronometer-pp-cli.svg)](https://pkg.go.dev/github.com/rsub122/cronometer-pp-cli)
+
+A command-line client and MCP server for your own [Cronometer](https://cronometer.com) account: food diary, daily nutrient totals, targets, biometrics, exercises, notes, fasts and CSV exports.
+
+> **Unofficial.** This project is not affiliated with, endorsed by, or supported by Cronometer Software Inc. Cronometer has no public API for individuals; this tool uses the same undocumented endpoints the cronometer.com web app calls, so it can stop working when Cronometer changes its app. `cronometer-pp-cli gwt check` reports, without logging in, whether the live web app still matches what the CLI expects.
+
+## Install
+
+With Go 1.26.11 or newer:
+
+```sh
+go install github.com/rsub122/cronometer-pp-cli/cmd/cronometer-pp-cli@latest
+go install github.com/rsub122/cronometer-pp-cli/cmd/cronometer-pp-mcp@latest   # optional MCP server
+```
+
+Or download a prebuilt archive for macOS, Linux or Windows (amd64 and arm64) from the [releases page](https://github.com/rsub122/cronometer-pp-cli/releases). Each archive contains both binaries; verify it against `checksums.txt`:
+
+```sh
+sha256sum --check --ignore-missing checksums.txt
+```
+
+From a checkout, `make install-local` builds both binaries into `~/.local/bin` (override with `BIN_DIR=...`).
+
+## Quick start
+
+Log in once. Credentials are read from the environment, used for a single login request, and never stored:
+
+```sh
+export CRONOMETER_USERNAME=you@example.com
+read -rs CRONOMETER_PASSWORD && export CRONOMETER_PASSWORD
+cronometer-pp-cli auth login
+cronometer-pp-cli auth status
+```
+
+`--password-stdin` reads the password from standard input instead. The session is saved to `~/.config/cronometer-pp-cli/session.json` with mode 0600; treat that file like a password. `auth logout` ends the session and deletes it. When a session expires, commands exit with code 4 and ask you to log in again; the CLI never logs in on its own.
+
+Some everyday commands:
+
+```sh
+cronometer-pp-cli diary day --date 2026-11-02          # every entry on one day, with entry ids
+cronometer-pp-cli nutrition daily --days 7             # one row of nutrient totals per day
+cronometer-pp-cli nutrition remaining                  # macros left today against your target
+cronometer-pp-cli foods recent --sort frequent --limit 10
+cronometer-pp-cli foods search "greek yogurt"
+cronometer-pp-cli export budget                        # exports left in the rolling 24 hours
+```
+
+Example output (illustrative values, not real data):
+
+```console
+$ cronometer-pp-cli nutrition daily --days 2 --json --select date,energy_kcal,protein_g
+[
+  {"date": "2026-11-01", "energy_kcal": 2105.4, "protein_g": 131.2},
+  {"date": "2026-11-02", "energy_kcal": 1980.0, "protein_g": 118.6}
+]
+```
+
+Every command accepts `--json`, `--csv`, `--plain` and `--select field,...`. `--agent` sets JSON output and disables prompts for scripts and agents. Commands that change your account ask for confirmation, accept `--dry-run`, and need `--yes` when not run interactively.
+
+Set `CRONOMETER_ACCOUNT_TZ` (an IANA zone such as `America/New_York`) if the machine's time zone differs from your Cronometer account's, so `today` and `yesterday` resolve to the right day.
+
+## MCP server
+
+`cronometer-pp-mcp` exposes the CLI's commands as MCP tools. It uses the session saved by `cronometer-pp-cli auth login`, so log in with the CLI first, and it needs `cronometer-pp-cli` next to it or on `PATH` (or set `CRONOMETER_CLI_PATH`). Pass `--read-only` to serve only read tools; the CLI it runs then refuses writes as well.
+
+Claude Desktop (`claude_desktop_config.json`; use the full path from `command -v cronometer-pp-mcp`, since Claude Desktop does not read your shell's `PATH`):
+
+```json
+{
+  "mcpServers": {
+    "cronometer": {
+      "command": "/full/path/to/cronometer-pp-mcp",
+      "args": ["--read-only"]
+    }
+  }
+}
+```
+
+Claude Code:
+
+```sh
+claude mcp add cronometer -- cronometer-pp-mcp --read-only
+```
+
+Cursor (`~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project):
+
+```json
+{
+  "mcpServers": {
+    "cronometer": {
+      "command": "cronometer-pp-mcp",
+      "args": ["--read-only"]
+    }
+  }
+}
+```
+
+Drop `--read-only` to allow write tools. The server also speaks streamable HTTP (`--transport http`); it refuses to start without `CRONOMETER_MCP_HTTP_TOKEN`, requires `Authorization: Bearer <token>` on every request, and requires `--tls-cert`/`--tls-key` for a non-loopback address.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `auth` | `login`, `status`, `logout`, `keepalive`; `mobile-login` for custom food and recipe writes |
+| `diary` | Read the food log (`day`, `find-food`, `dupes`) and write it (`add`, `quick-add`, `edit`, `delete`, `copy-day`, `copy-meal`, `clear`, `complete`) |
+| `nutrition` | `daily`, `totals`, `remaining`, `vs-targets` |
+| `foods` | `search`, `get`, `measures`, `recent`/`frequent`, `mine`, `custom`, `delete` |
+| `recipes` | `list`, `show`, `create`, `delete` |
+| `water` | Show and log water |
+| `biometrics` | `list`, `recent`, `metrics`, `add`, `edit`, `delete` |
+| `exercises`, `notes` | Read and write logged exercises and diary notes |
+| `fasts` | `list`, `stats`, `add`, `edit`, `delete` |
+| `targets` | Macro targets for a day, the weekly schedule, and saved templates |
+| `repeat-items` | Recurring foods that log automatically on chosen weekdays |
+| `diary-groups` | Your diary group names and slots |
+| `export` | Cronometer's CSV exports (`servings`, `daily-summary`, `exercises`, `biometrics`, `notes`, `all`) and `budget` |
+| `gwt check` | Compare the live web-app build against the CLI's expectations, without logging in |
+| `doctor`, `which`, `agent-context` | Health check, capability lookup, and a JSON description for agents |
+
+Run `cronometer-pp-cli <command> --help` for flags and examples.
+
+Exit codes: 0 success, 1 other error, 2 usage error, 3 not found, 4 not logged in or session expired, 5 Cronometer error or outage, 7 export limit or rate limit reached, 10 configuration error.
+
+Known limits: recipes cannot be edited and their cooked weight cannot be set (Cronometer computes the batch weight); micronutrient targets are not supported; the calorie target is computed by Cronometer and cannot be set directly. Free Cronometer accounts have not been tested.
+
+## Cronometer's Terms
+
+Use this tool only with your own account and for personal use, under [Cronometer's Terms of Service](https://cronometer.com/terms/). Do not use it to scrape or republish Cronometer's food and nutrition database. Cronometer allows roughly ten data exports per day; the CLI counts the exports it makes, refuses at the limit (`export budget` shows what is left), and prefers export-free endpoints where they exist. Keep request volume modest.
+
+## Similar tools
+
+- [rwestergren/cronometer-api-mcp](https://github.com/rwestergren/cronometer-api-mcp): Python MCP server using Cronometer's mobile REST API.
+- [atticoos/cronometer-mcp](https://github.com/atticoos/cronometer-mcp): TypeScript MCP server and client for Cronometer data.
+- [jonathancruzate/cronometer-cli](https://github.com/jonathancruzate/cronometer-cli): Python command-line client using the mobile API.
+- [cphoskins/cronometer-mcp](https://github.com/cphoskins/cronometer-mcp): Python MCP server using the web app's GWT-RPC endpoints.
+- [jrmycanady/gocronometer](https://github.com/jrmycanady/gocronometer): Go module for Cronometer's data exports.
+
+Parts of this project are ported from some of these; see [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE). The CLI skeleton was generated with [CLI Printing Press](https://github.com/mvanhorn/cli-printing-press). Cronometer is a trademark of Cronometer Software Inc.
