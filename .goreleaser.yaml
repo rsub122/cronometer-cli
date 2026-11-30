@@ -60,7 +60,7 @@ changelog:
 release:
   github:
     owner: rsub122
-    name: cronometer-pp-cli
+    name: cronometer-cli
   draft: false
   prerelease: auto
   mode: keep-existing
