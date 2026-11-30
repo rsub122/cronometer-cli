@@ -16,7 +16,7 @@ import (
 
 	mcplib "github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
-	"github.com/rsub122/cronometer-pp-cli/internal/mcp/bound"
+	"github.com/rsub122/cronometer-cli/internal/mcp/bound"
 	"github.com/spf13/cobra"
 )
 

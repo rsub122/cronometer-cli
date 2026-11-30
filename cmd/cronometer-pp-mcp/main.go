@@ -15,9 +15,9 @@ import (
 	"time"
 
 	"github.com/mark3labs/mcp-go/server"
-	"github.com/rsub122/cronometer-pp-cli/internal/cli"
-	"github.com/rsub122/cronometer-pp-cli/internal/cronometer"
-	mcptools "github.com/rsub122/cronometer-pp-cli/internal/mcp"
+	"github.com/rsub122/cronometer-cli/internal/cli"
+	"github.com/rsub122/cronometer-cli/internal/cronometer"
+	mcptools "github.com/rsub122/cronometer-cli/internal/mcp"
 )
 
 // Transport selection order: --transport flag, then PP_MCP_TRANSPORT env,

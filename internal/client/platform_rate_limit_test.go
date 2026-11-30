@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rsub122/cronometer-pp-cli/internal/cliutil"
-	"github.com/rsub122/cronometer-pp-cli/internal/config"
-	"github.com/rsub122/cronometer-pp-cli/internal/platform"
+	"github.com/rsub122/cronometer-cli/internal/cliutil"
+	"github.com/rsub122/cronometer-cli/internal/config"
+	"github.com/rsub122/cronometer-cli/internal/platform"
 )
 
 func TestPlatformRateLimitRetriesSafeRequestAndRecordsMetadata(t *testing.T) {

@@ -8,8 +8,8 @@ import (
 
 	mcplib "github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
-	"github.com/rsub122/cronometer-pp-cli/internal/cli"
-	"github.com/rsub122/cronometer-pp-cli/internal/platform"
+	"github.com/rsub122/cronometer-cli/internal/cli"
+	"github.com/rsub122/cronometer-cli/internal/platform"
 )
 
 const mcpTenantGateOwnerKey = "pp:tenant-gate"

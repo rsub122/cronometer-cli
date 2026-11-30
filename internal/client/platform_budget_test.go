@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rsub122/cronometer-pp-cli/internal/platform"
+	"github.com/rsub122/cronometer-cli/internal/platform"
 )
 
 func TestPlatformBudgetLookupContract(t *testing.T) {

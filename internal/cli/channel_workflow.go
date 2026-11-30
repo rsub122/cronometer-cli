@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/rsub122/cronometer-pp-cli/internal/store"
+	"github.com/rsub122/cronometer-cli/internal/store"
 	"github.com/spf13/cobra"
 )
 

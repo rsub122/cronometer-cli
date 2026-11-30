@@ -1,4 +1,4 @@
-module github.com/rsub122/cronometer-pp-cli
+module github.com/rsub122/cronometer-cli
 
 go 1.26.11
 

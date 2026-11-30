@@ -2,6 +2,17 @@
 
 Newest first.
 
+## v0.5.1 (2026-11-30)
+
+Changed
+- The repository moved from `rsub122/cronometer-pp-cli` to
+  `rsub122/cronometer-cli`, and the Go module path is now
+  `github.com/rsub122/cronometer-cli`. Install with
+  `go install github.com/rsub122/cronometer-cli/cmd/cronometer-pp-cli@latest`
+  (and `.../cmd/cronometer-pp-mcp@latest`). The old
+  `github.com/rsub122/cronometer-pp-cli` path is retired and gets no further
+  releases. Binary names and archive names are unchanged.
+
 ## v0.5.0 (2026-11-30)
 
 First public release.

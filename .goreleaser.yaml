@@ -17,7 +17,7 @@ builds:
     flags:
       - -trimpath
     ldflags:
-      - -s -w -X github.com/rsub122/cronometer-pp-cli/internal/cli.version={{ .Version }}
+      - -s -w -X github.com/rsub122/cronometer-cli/internal/cli.version={{ .Version }}
     goos: [darwin, linux, windows]
     goarch: [amd64, arm64]
   - id: cronometer-pp-mcp

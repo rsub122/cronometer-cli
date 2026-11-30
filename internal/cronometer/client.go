@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rsub122/cronometer-pp-cli/internal/cliutil"
+	"github.com/rsub122/cronometer-cli/internal/cliutil"
 )
 
 const (

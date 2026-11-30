@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rsub122/cronometer-pp-cli/internal/cronometer"
-	"github.com/rsub122/cronometer-pp-cli/internal/cronometer/crontest"
+	"github.com/rsub122/cronometer-cli/internal/cronometer"
+	"github.com/rsub122/cronometer-cli/internal/cronometer/crontest"
 )
 
 // All data here is fake.

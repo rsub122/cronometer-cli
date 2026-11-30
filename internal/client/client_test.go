@@ -16,8 +16,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/rsub122/cronometer-pp-cli/internal/config"
-	"github.com/rsub122/cronometer-pp-cli/internal/platform"
+	"github.com/rsub122/cronometer-cli/internal/config"
+	"github.com/rsub122/cronometer-cli/internal/platform"
 )
 
 func TestTruncateBody(t *testing.T) {

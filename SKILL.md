@@ -25,10 +25,10 @@ cronometer-pp-cli --version
 If it is missing, install it (Go 1.26.11 or newer):
 
 ```bash
-go install github.com/rsub122/cronometer-pp-cli/cmd/cronometer-pp-cli@latest
+go install github.com/rsub122/cronometer-cli/cmd/cronometer-pp-cli@latest
 ```
 
-Prebuilt binaries are on https://github.com/rsub122/cronometer-pp-cli/releases.
+Prebuilt binaries are on https://github.com/rsub122/cronometer-cli/releases.
 
 Cronometer has no public API for individuals. This CLI uses the routes the
 cronometer.com web app itself calls: the form login, the GWT-RPC service
@@ -319,7 +319,7 @@ Parse `$ARGUMENTS`:
 The MCP server mirrors this CLI's command tree. Install it:
 
 ```bash
-go install github.com/rsub122/cronometer-pp-cli/cmd/cronometer-pp-mcp@latest
+go install github.com/rsub122/cronometer-cli/cmd/cronometer-pp-mcp@latest
 ```
 
 It reads the same session file; run `cronometer-pp-cli auth login` first.

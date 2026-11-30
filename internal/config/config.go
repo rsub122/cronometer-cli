@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
-	"github.com/rsub122/cronometer-pp-cli/internal/cliutil"
+	"github.com/rsub122/cronometer-cli/internal/cliutil"
 )
 
 type Config struct {

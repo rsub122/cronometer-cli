@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rsub122/cronometer-pp-cli/internal/client"
-	"github.com/rsub122/cronometer-pp-cli/internal/cliutil"
+	"github.com/rsub122/cronometer-cli/internal/client"
+	"github.com/rsub122/cronometer-cli/internal/cliutil"
 )
 
 // DeliverSink describes where command output should be routed when
@@ -169,7 +169,7 @@ func deliverWebhook(url string, body []byte, compact bool) error {
 	if ua := cliutil.EnvOverride("CRONOMETER_USER_AGENT"); ua != "" {
 		req.Header.Set("User-Agent", ua)
 	} else {
-		req.Header.Set("User-Agent", "github.com/rsub122/cronometer-pp-cli/deliver")
+		req.Header.Set("User-Agent", "github.com/rsub122/cronometer-cli/deliver")
 	}
 
 	httpClient := &http.Client{Timeout: 30 * time.Second}

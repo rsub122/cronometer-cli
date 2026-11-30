@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rsub122/cronometer-pp-cli/internal/cronometer"
+	"github.com/rsub122/cronometer-cli/internal/cronometer"
 )
 
 // All data here is fake (2030 dates on the local fake server).

@@ -12,7 +12,7 @@ import (
 )
 
 // version is the CLI's version, set at build time via
-// -ldflags "-X github.com/rsub122/cronometer-pp-cli/internal/cli.version=X".
+// -ldflags "-X github.com/rsub122/cronometer-cli/internal/cli.version=X".
 // Without ldflags (go install module@vX.Y.Z) it falls back to the module
 // version recorded in the binary's build info.
 var version = "0.0.0-dev"

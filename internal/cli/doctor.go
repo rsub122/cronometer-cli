@@ -9,9 +9,9 @@ import (
 	"io"
 	"strings"
 
-	"github.com/rsub122/cronometer-pp-cli/internal/client"
-	"github.com/rsub122/cronometer-pp-cli/internal/cliutil"
-	"github.com/rsub122/cronometer-pp-cli/internal/config"
+	"github.com/rsub122/cronometer-cli/internal/client"
+	"github.com/rsub122/cronometer-cli/internal/cliutil"
+	"github.com/rsub122/cronometer-cli/internal/config"
 	"github.com/spf13/cobra"
 )
 

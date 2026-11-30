@@ -14,7 +14,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/rsub122/cronometer-pp-cli/internal/cliutil/testenv"
+	"github.com/rsub122/cronometer-cli/internal/cliutil/testenv"
 )
 
 func resetPathEnv(t *testing.T) string {

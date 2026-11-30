@@ -25,7 +25,7 @@ install-mcp:
 
 build-all: build build-mcp
 
-VERSION ?= 0.5.0
+VERSION ?= 0.5.1
 MODULE := $(shell go list -m)
 LDFLAGS := -X $(MODULE)/internal/cli.version=$(VERSION) -X main.version=$(VERSION)
 # Same defaults and overrides as scripts/install-local.sh (env or make var).

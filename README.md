@@ -1,9 +1,11 @@
-# cronometer-pp-cli
+# cronometer-cli
 
-[![CI](https://github.com/rsub122/cronometer-pp-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/rsub122/cronometer-pp-cli/actions/workflows/ci.yml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/rsub122/cronometer-pp-cli.svg)](https://pkg.go.dev/github.com/rsub122/cronometer-pp-cli)
+[![CI](https://github.com/rsub122/cronometer-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/rsub122/cronometer-cli/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/rsub122/cronometer-cli.svg)](https://pkg.go.dev/github.com/rsub122/cronometer-cli)
 
-A command-line client and MCP server for your own [Cronometer](https://cronometer.com) account: food diary, daily nutrient totals, targets, biometrics, exercises, notes, fasts and CSV exports.
+A command-line client and MCP server for your own [Cronometer](https://cronometer.com) account: food diary, daily nutrient totals, targets, biometrics, exercises, notes, fasts and CSV exports. It installs two binaries, `cronometer-pp-cli` and `cronometer-pp-mcp`.
+
+This is not [jonathancruzate/cronometer-cli](https://github.com/jonathancruzate/cronometer-cli), which is a separate Python project.
 
 > **Unofficial.** This project is not affiliated with, endorsed by, or supported by Cronometer Software Inc. Cronometer has no public API for individuals; this tool uses the same undocumented endpoints the cronometer.com web app calls, so it can stop working when Cronometer changes its app. `cronometer-pp-cli gwt check` reports, without logging in, whether the live web app still matches what the CLI expects.
 
@@ -12,11 +14,11 @@ A command-line client and MCP server for your own [Cronometer](https://cronomete
 With Go 1.26.11 or newer:
 
 ```sh
-go install github.com/rsub122/cronometer-pp-cli/cmd/cronometer-pp-cli@latest
-go install github.com/rsub122/cronometer-pp-cli/cmd/cronometer-pp-mcp@latest   # optional MCP server
+go install github.com/rsub122/cronometer-cli/cmd/cronometer-pp-cli@latest
+go install github.com/rsub122/cronometer-cli/cmd/cronometer-pp-mcp@latest   # optional MCP server
 ```
 
-Or download a prebuilt archive for macOS, Linux or Windows (amd64 and arm64) from the [releases page](https://github.com/rsub122/cronometer-pp-cli/releases). Each archive contains both binaries; verify it against `checksums.txt`:
+Or download a prebuilt archive for macOS, Linux or Windows (amd64 and arm64) from the [releases page](https://github.com/rsub122/cronometer-cli/releases). Each archive contains both binaries; verify it against `checksums.txt`:
 
 ```sh
 sha256sum --check --ignore-missing checksums.txt

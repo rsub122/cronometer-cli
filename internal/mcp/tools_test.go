@@ -13,11 +13,11 @@ import (
 
 	mcplib "github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
-	"github.com/rsub122/cronometer-pp-cli/internal/cli"
-	"github.com/rsub122/cronometer-pp-cli/internal/cliutil"
-	"github.com/rsub122/cronometer-pp-cli/internal/cliutil/testenv"
-	"github.com/rsub122/cronometer-pp-cli/internal/mcp/bound"
-	"github.com/rsub122/cronometer-pp-cli/internal/store"
+	"github.com/rsub122/cronometer-cli/internal/cli"
+	"github.com/rsub122/cronometer-cli/internal/cliutil"
+	"github.com/rsub122/cronometer-cli/internal/cliutil/testenv"
+	"github.com/rsub122/cronometer-cli/internal/mcp/bound"
+	"github.com/rsub122/cronometer-cli/internal/store"
 )
 
 func TestMCPPathResolutionMatchesCLIResolverWithHomeEnv(t *testing.T) {

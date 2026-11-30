@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rsub122/cronometer-pp-cli/internal/config"
+	"github.com/rsub122/cronometer-cli/internal/config"
 )
 
 // recordingRoundTripper counts how many times its RoundTrip method is

@@ -19,8 +19,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rsub122/cronometer-pp-cli/internal/client"
-	"github.com/rsub122/cronometer-pp-cli/internal/store"
+	"github.com/rsub122/cronometer-cli/internal/client"
+	"github.com/rsub122/cronometer-cli/internal/store"
 )
 
 const networkFallbackReason = "api_unreachable"

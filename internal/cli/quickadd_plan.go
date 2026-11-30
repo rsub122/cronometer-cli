@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/rsub122/cronometer-pp-cli/internal/cronometer"
+	"github.com/rsub122/cronometer-cli/internal/cronometer"
 )
 
 // Cronometer's protein/carbs/fat Quick Add foods carry their own energy.

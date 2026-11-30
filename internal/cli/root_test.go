@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rsub122/cronometer-pp-cli/internal/cliutil/testenv"
+	"github.com/rsub122/cronometer-cli/internal/cliutil/testenv"
 	"github.com/spf13/cobra"
 )
 

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rsub122/cronometer-pp-cli/internal/platform"
+	"github.com/rsub122/cronometer-cli/internal/platform"
 	"github.com/spf13/cobra"
 )
 

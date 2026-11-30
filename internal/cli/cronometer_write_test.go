@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rsub122/cronometer-pp-cli/internal/cronometer"
-	"github.com/rsub122/cronometer-pp-cli/internal/cronometer/crontest"
+	"github.com/rsub122/cronometer-cli/internal/cronometer"
+	"github.com/rsub122/cronometer-cli/internal/cronometer/crontest"
 )
 
 // All data in these tests is fake; the server is crontest's in-memory fake.

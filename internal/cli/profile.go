@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/rsub122/cronometer-pp-cli/internal/cliutil"
+	"github.com/rsub122/cronometer-cli/internal/cliutil"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )

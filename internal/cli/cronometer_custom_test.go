@@ -9,9 +9,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/rsub122/cronometer-pp-cli/internal/cliutil"
-	"github.com/rsub122/cronometer-pp-cli/internal/cronometer"
-	"github.com/rsub122/cronometer-pp-cli/internal/cronometer/crontest"
+	"github.com/rsub122/cronometer-cli/internal/cliutil"
+	"github.com/rsub122/cronometer-cli/internal/cronometer"
+	"github.com/rsub122/cronometer-cli/internal/cronometer/crontest"
 )
 
 // fakeMobile is an in-memory mobile API; custom foods/recipes share ids with
