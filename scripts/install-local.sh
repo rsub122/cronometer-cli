@@ -6,7 +6,7 @@
 # installed binary must report $VERSION, or the script fails.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VERSION="${VERSION:-0.6.0}"
+VERSION="${VERSION:-0.6.1}"
 export GOTOOLCHAIN="${GOTOOLCHAIN:-auto}"
 MODULE="$(go list -m)"
 LDFLAGS="-X ${MODULE}/internal/cli.version=${VERSION} -X ${MODULE}/internal/mcp/mcpapp.version=${VERSION}"

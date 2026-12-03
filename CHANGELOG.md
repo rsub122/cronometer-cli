@@ -2,7 +2,7 @@
 
 Newest first.
 
-## Unreleased
+## v0.6.1 (2026-12-03)
 
 Changed
 - `--json`, `--csv` and `--plain` are now mutually exclusive on every command:
