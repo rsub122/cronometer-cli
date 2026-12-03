@@ -76,8 +76,9 @@ type servingKey struct {
 // aggregateRecentFoods groups servings by food and picks each food's usual
 // serving (most common measure + grams) and usual meal (most common group);
 // ties go to the most recent use. sortBy is "recent" (last use first) or
-// "frequent" (count first, ties in recent order).
-func aggregateRecentFoods(uses []recentUse, foods map[int64]recentFood, groups []cronometer.DiaryGroup, sortBy, query string, limit int) []recentRow {
+// "frequent" (count first, ties in recent order). total is the number of
+// distinct foods in the window that match query, before limit is applied.
+func aggregateRecentFoods(uses []recentUse, foods map[int64]recentFood, groups []cronometer.DiaryGroup, sortBy, query string, limit int) (rows []recentRow, total int) {
 	type acc struct {
 		uses []recentUse
 	}
@@ -93,7 +94,6 @@ func aggregateRecentFoods(uses []recentUse, foods map[int64]recentFood, groups [
 		a.uses = append(a.uses, u)
 	}
 	q := strings.ToLower(strings.TrimSpace(query))
-	var rows []recentRow
 	for _, id := range order {
 		a := by[id]
 		fi := foods[id]
@@ -165,10 +165,11 @@ func aggregateRecentFoods(uses []recentUse, foods map[int64]recentFood, groups [
 	if sortBy == "frequent" {
 		sort.SliceStable(rows, func(i, j int) bool { return rows[i].Count > rows[j].Count })
 	}
+	total = len(rows)
 	if limit > 0 && len(rows) > limit {
 		rows = rows[:limit]
 	}
-	return rows
+	return rows, total
 }
 
 // orderRecentUses sorts servings oldest first: by date, then logged time
@@ -213,7 +214,7 @@ func newFoodsRecentCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "recent",
 		Aliases: []string{"frequent"},
-		Short:   "Foods you logged recently or most often, with their usual serving and meal (web diary RPC, 0 exports)",
+		Short:   "Foods you logged recently or most often, with their usual serving and meal; use before foods search for \"my usual X\" (web diary RPC, 0 exports)",
 		Long: `Lists the foods in your diary over the last --days days (default 30,
 at most 93; --end moves the window's last day back), one row per food, so an agent can "log my usual X" with diary add.
 
@@ -224,6 +225,10 @@ the usual serving (the most common measure + grams; ties go to the most recent
 use): measure_id, measure, amount (in that measure), grams, also nested as
 reference_serving; the usual meal (most common diary group): meal, diary_group;
 and a ready diary_add command line for that serving.
+
+Top level (JSON): foods_count is the number of rows returned; total_foods is
+the number of distinct foods in the window that match --query, before --limit;
+truncated is true when --limit cut the list (total_foods > foods_count).
 
 --sort recent (default) puts the most recently logged food first; --sort
 frequent ranks by count, ties in recent order. "foods frequent" is the same
@@ -327,11 +332,12 @@ none was read).`,
 				}
 				foods[u.FoodID] = fi
 			}
-			rows := aggregateRecentFoods(uses, foods, groups, sortBy, query, limit)
+			rows, total := aggregateRecentFoods(uses, foods, groups, sortBy, query, limit)
 			if flags.asJSON || flags.agent || flags.selectFields != "" {
 				return emitCrono(cmd, flags, map[string]any{
 					"start": r.Start, "end": r.End, "days": len(ds), "sort": sortBy, "query": query,
-					"servings_checked": len(uses), "foods_count": len(rows), "foods": nonNil(rows), "source": recentSourceNote,
+					"servings_checked": len(uses), "foods_count": len(rows), "total_foods": total,
+					"truncated": total > len(rows), "foods": nonNil(rows), "source": recentSourceNote,
 				}, nil)
 			}
 			flat := make([]map[string]any, 0, len(rows))
@@ -347,7 +353,11 @@ none was read).`,
 				fmt.Fprintf(w, "No foods logged on %s..%s (%d days).\n", r.Start, r.End, len(ds))
 				return nil
 			}
-			fmt.Fprintf(w, "%d food(s) on %s..%s, sorted by %s (%d servings):\n", len(rows), r.Start, r.End, sortBy, len(uses))
+			if total > len(rows) {
+				fmt.Fprintf(w, "%d of %d food(s) on %s..%s, sorted by %s (%d servings; raise --limit for more):\n", len(rows), total, r.Start, r.End, sortBy, len(uses))
+			} else {
+				fmt.Fprintf(w, "%d food(s) on %s..%s, sorted by %s (%d servings):\n", len(rows), r.Start, r.End, sortBy, len(uses))
+			}
 			for _, x := range rows {
 				serving := fmt.Sprintf("%g g", x.Grams)
 				if x.Amount != nil && x.Measure != nil {
@@ -363,6 +373,21 @@ none was read).`,
 	cmd.Flags().StringVar(&sortBy, "sort", "recent", "recent (last logged first) or frequent (most servings first; ties in recent order)")
 	cmd.Flags().StringVar(&query, "query", "", "Only foods whose name contains this (case-insensitive)")
 	cmd.Flags().IntVar(&limit, "limit", recentDefaultLimit, "Max foods to return (1-500)")
+	// "foods frequent --help" should show "foods frequent" in its usage line,
+	// not the primary name. Cobra builds the usage line from Use, so swap it
+	// for the duration of the help call.
+	cmd.SetHelpFunc(func(c *cobra.Command, a []string) {
+		help := (&cobra.Command{}).HelpFunc()
+		if p := c.Parent(); p != nil {
+			help = p.HelpFunc()
+		}
+		if c.CalledAs() == "frequent" {
+			savedUse, savedAliases := c.Use, c.Aliases
+			c.Use, c.Aliases = "frequent", []string{"recent"}
+			defer func() { c.Use, c.Aliases = savedUse, savedAliases }()
+		}
+		help(c, a)
+	})
 	return annotateRead(cmd)
 }
 

@@ -26,7 +26,10 @@ func TestAggregateRecentFoodsUsualServingAndSort(t *testing.T) {
 		{Date: "2030-01-03", Seq: 4, FoodID: 1, MeasureID: 41, Grams: 236, Group: 4, Time: "15:30"},
 		{Date: "2030-01-04", Seq: 5, FoodID: 3, MeasureID: 0, Grams: 50, Group: 3},
 	}
-	rec := aggregateRecentFoods(uses, foods, groups, "recent", "", 25)
+	rec, total := aggregateRecentFoods(uses, foods, groups, "recent", "", 25)
+	if total != 3 {
+		t.Fatalf("total: %d", total)
+	}
 	if len(rec) != 3 || rec[0].FoodID != 3 || rec[1].FoodID != 1 || rec[2].FoodID != 2 {
 		t.Fatalf("recent order: %+v", rec)
 	}
@@ -56,19 +59,19 @@ func TestAggregateRecentFoodsUsualServingAndSort(t *testing.T) {
 		t.Fatalf("reference_serving: %v", u.Reference)
 	}
 	// frequent: count first, ties keep recent order (3 before 2)
-	fr := aggregateRecentFoods(uses, foods, groups, "frequent", "", 25)
+	fr, _ := aggregateRecentFoods(uses, foods, groups, "frequent", "", 25)
 	if fr[0].FoodID != 1 || fr[1].FoodID != 3 || fr[2].FoodID != 2 {
 		t.Fatalf("frequent order: %+v", fr)
 	}
 	// query + limit
-	if q := aggregateRecentFoods(uses, foods, groups, "recent", "BANANA", 25); len(q) != 1 || q[0].FoodID != 1 {
+	if q, qt := aggregateRecentFoods(uses, foods, groups, "recent", "BANANA", 25); len(q) != 1 || q[0].FoodID != 1 || qt != 1 {
 		t.Fatalf("query: %+v", q)
 	}
-	if l := aggregateRecentFoods(uses, foods, groups, "frequent", "", 1); len(l) != 1 || l[0].FoodID != 1 {
+	if l, lt := aggregateRecentFoods(uses, foods, groups, "frequent", "", 1); len(l) != 1 || l[0].FoodID != 1 || lt != 3 {
 		t.Fatalf("limit: %+v", l)
 	}
 	// a tie on usual meal goes to the most recent use
-	tie := aggregateRecentFoods([]recentUse{
+	tie, _ := aggregateRecentFoods([]recentUse{
 		{Date: "2030-01-01", Seq: 1, FoodID: 2, MeasureID: 11, Grams: 80, Group: 1},
 		{Date: "2030-01-02", Seq: 2, FoodID: 2, MeasureID: 11, Grams: 40, Group: 4},
 	}, foods, groups, "recent", "", 25)
@@ -122,7 +125,7 @@ func TestFoodsRecentCLIAgainstFake(t *testing.T) {
 		t.Fatalf("default 30 days: %v", dm)
 	}
 	m := runJSON(t, "foods", "recent", "--days", "3")
-	if m["days"].(float64) != 3 || m["end"] != d0 || m["start"] != d2 || m["sort"] != "recent" || m["servings_checked"].(float64) != 5 || m["foods_count"].(float64) != 2 {
+	if m["days"].(float64) != 3 || m["end"] != d0 || m["start"] != d2 || m["sort"] != "recent" || m["servings_checked"].(float64) != 5 || m["foods_count"].(float64) != 2 || m["total_foods"].(float64) != 2 || m["truncated"] != false {
 		t.Fatalf("summary: %v", m)
 	}
 	if !strings.Contains(m["source"].(string), "0 CSV exports") {
@@ -159,8 +162,16 @@ func TestFoodsRecentCLIAgainstFake(t *testing.T) {
 	if wm := runJSON(t, "foods", "recent", "--days", "5"); wm["foods_count"].(float64) != 3 {
 		t.Fatalf("5 days: %v", wm)
 	}
-	if qm := runJSON(t, "foods", "recent", "--days", "3", "--query", "banana"); qm["foods_count"].(float64) != 1 {
+	if qm := runJSON(t, "foods", "recent", "--days", "3", "--query", "banana"); qm["foods_count"].(float64) != 1 || qm["total_foods"].(float64) != 1 || qm["truncated"] != false {
 		t.Fatalf("query: %v", qm)
+	}
+	// --limit below the distinct-food count: foods_count is what came back,
+	// total_foods is every distinct food in the window, truncated says so.
+	if lm := runJSON(t, "foods", "recent", "--days", "3", "--limit", "1"); lm["foods_count"].(float64) != 1 || lm["total_foods"].(float64) != 2 || lm["truncated"] != true || len(lm["foods"].([]any)) != 1 {
+		t.Fatalf("limit/total_foods: %v", lm)
+	}
+	if lt := wantExit(t, 0, "foods", "recent", "--days", "3", "--limit", "1"); !strings.Contains(lt, "1 of 2 food(s) on ") {
+		t.Fatalf("limit text: %s", lt)
 	}
 	// --end moves the window back: only d2 (oats 80 g + banana)
 	em := runJSON(t, "foods", "recent", "--end", d2, "--days", "1")
@@ -190,6 +201,21 @@ func TestFoodsRecentCLIAgainstFake(t *testing.T) {
 		if c != "getDayInfo" && c != "getFood" && c != "authenticate" {
 			t.Fatalf("unexpected call %q", c)
 		}
+	}
+}
+
+func TestFoodsFrequentHelpUsageLine(t *testing.T) {
+	fr := wantExit(t, 0, "foods", "frequent", "--help")
+	if !strings.Contains(fr, "foods frequent [flags]") || strings.Contains(fr, "foods recent [flags]") || !strings.Contains(fr, "frequent, recent") {
+		t.Fatalf("frequent help: %s", fr)
+	}
+	rc := wantExit(t, 0, "foods", "recent", "--help")
+	if !strings.Contains(rc, "foods recent [flags]") || !strings.Contains(rc, "recent, frequent") {
+		t.Fatalf("recent help: %s", rc)
+	}
+	// the swap is undone after help
+	if again := wantExit(t, 0, "foods", "recent", "--help"); !strings.Contains(again, "foods recent [flags]") {
+		t.Fatalf("recent help after frequent: %s", again)
 	}
 }
 
