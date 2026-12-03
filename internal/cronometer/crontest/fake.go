@@ -324,6 +324,12 @@ func (w *respWriter) object(v any) {
 		w.toks = append(w.toks, "0")
 	case string:
 		w.toks = append(w.toks, w.ref(cronometer.TypeSignature("java.lang.String")), w.ref(x))
+	case []cronometer.MapEntry:
+		w.toks = append(w.toks, w.ref(cronometer.TypeSignature("java.util.HashMap")), strconv.Itoa(len(x)))
+		for _, e := range x {
+			w.object(e.K)
+			w.object(e.V)
+		}
 	case []any:
 		w.toks = append(w.toks, w.ref(cronometer.TypeSignature("java.util.ArrayList")), strconv.Itoa(len(x)))
 		for _, e := range x {
@@ -405,6 +411,9 @@ type Fake struct {
 	Searches []string
 	// BananaDefault overrides the Banana Food's FoodMeasures default (45 = g).
 	BananaDefault int64
+	// Foods, when it has an entry for an id, is what getFood returns for it
+	// (e.g. a Food with a NutrientMap); other ids use the built-in foods.
+	Foods map[int64]Obj
 	// Totals is what getTotalNutrients returns per day (nutrient id ->
 	// amount); the serving count comes from Days.
 	Totals map[string]map[int64]float64
@@ -797,6 +806,9 @@ func (f *Fake) handle(w http.ResponseWriter, req *Request) (string, error) {
 		f.Complete[day(a[1])] = a[2].(bool)
 		return voidOK, nil
 	case "getFood":
+		if fo, ok := f.Foods[argInt(a[1])]; ok {
+			return EncodeResponse(fo), nil
+		}
 		switch id := argInt(a[1]); id {
 		case OatsID:
 			return EncodeResponse(food(OatsID, "Fake Oats", 11, measure(OatsID, 11, "cup", 1, 80), measure(OatsID, 12, "g", 1, 1))), nil

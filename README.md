@@ -62,6 +62,17 @@ $ cronometer-cli nutrition daily --days 2 --json --select date,energy_kcal,prote
 ]
 ```
 
+### Daily totals for a coach or an importer
+
+`nutrition daily --format cronometer-csv` writes the same columns as Cronometer's own `dailysummary.csv` export (header text, column order and units, from `Date` and `Energy (kcal)` through `Valine (g)` and `Completed`), so tools that import that file can read it. For 90 days or less it is built from the web app's day totals and uses none of the roughly ten daily exports.
+
+```sh
+cronometer-cli nutrition daily --days 7 --format cronometer-csv > week.csv
+cronometer-cli nutrition daily --days 30 --exclude-group Supplements --format cronometer-csv > food-only.csv
+```
+
+`--exclude-group NAME` takes one diary group out of each day's totals, for example a group you renamed to Supplements. It is matched against your account's groups, which `diary-groups` lists; an unknown name exits 2. Each excluded serving's nutrients come from the food's per-100 g values and are subtracted. If a food can't be read, that day's nutrients are null instead of guessed. JSON rows carry `supplements_included`, which is `false` only when a group whose name contains "supplement" was excluded, plus `excluded_groups` and `excluded_servings` when you exclude anything.
+
 Every command accepts `--json`, `--csv`, `--plain` and `--select field,...`. `--agent` sets JSON output and disables prompts for scripts and agents. Commands that change your account ask for confirmation, accept `--dry-run`, and need `--yes` when not run interactively.
 
 Set `CRONOMETER_ACCOUNT_TZ` (an IANA zone such as `America/New_York`) if the machine's time zone differs from your Cronometer account's, so `today` and `yesterday` resolve to the right day.
@@ -102,6 +113,14 @@ Cursor (`~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project):
 }
 ```
 
+Codex (`~/.codex/config.toml`; use the full path if `cronometer-mcp` is not on the `PATH` Codex sees):
+
+```toml
+[mcp_servers.cronometer]
+command = "cronometer-mcp"
+args = ["--read-only"]
+```
+
 Drop `--read-only` to allow write tools. The server also speaks streamable HTTP (`--transport http`); it refuses to start without `CRONOMETER_MCP_HTTP_TOKEN`, requires `Authorization: Bearer <token>` on every request, and requires `--tls-cert`/`--tls-key` for a non-loopback address. Existing MCP client configs that still launch `cronometer-pp-mcp` keep working via the alias; the server still identifies itself as `Cronometer` during initialize.
 
 ## Commands
@@ -110,7 +129,7 @@ Drop `--read-only` to allow write tools. The server also speaks streamable HTTP 
 |---|---|
 | `auth` | `login`, `status`, `logout`, `keepalive`; `mobile-login` for custom food and recipe writes |
 | `diary` | Read the food log (`day`, `find-food`, `dupes`) and write it (`add`, `quick-add`, `edit`, `delete`, `copy-day`, `copy-meal`, `clear`, `complete`) |
-| `nutrition` | `daily`, `totals`, `remaining`, `vs-targets` |
+| `nutrition` | `daily` (also as a `dailysummary.csv`-compatible file with `--format cronometer-csv`, and without a diary group via `--exclude-group`), `totals`, `remaining`, `vs-targets` |
 | `foods` | `search`, `get`, `measures`, `recent`/`frequent`, `mine`, `custom`, `delete` |
 | `recipes` | `list`, `show`, `create`, `delete` |
 | `water` | Show and log water |

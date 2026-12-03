@@ -2,9 +2,46 @@
 
 Newest first.
 
-## Unreleased
+## v0.6.0 (2026-12-03)
+
+Added
+- `nutrition daily --format cronometer-csv` writes a file with the same
+  header text, column order and units as Cronometer's own `dailysummary.csv`
+  export (`Date`, `Energy (kcal)` ... `Valine (g)`, `Completed`; blank cells
+  for no value; values at the export's 2 decimals), so importers and coaches
+  that read that file can take it. Ranges of 90 days or less still use no
+  CSV export. An explicit `--format` wins over the `--json` that `--agent`
+  implies; `--water`, `--raw-keys`, `--json`, `--csv`, `--plain` and
+  `--select` are refused with it (exit 2).
+- `nutrition daily --exclude-group NAME` (repeatable or comma-separated,
+  case-insensitive) takes a diary group, for example one renamed to
+  `Supplements`, out of each day's totals. Each excluded serving's nutrients
+  are computed from the food's per-100 g values (`getFood`) and subtracted;
+  net carbs drop by the excluded carbs minus fiber; results are floored at 0.
+  A day whose excluded foods can't all be read gets null nutrients and an
+  `exclusion_error`, never a guess. An unknown group name exits 2 before any
+  Cronometer call. Cost: one `getDayInfo` per logged day plus one `getFood`
+  per distinct excluded food.
+- Provenance on `nutrition daily` JSON/CSV rows: `supplements_included`
+  (true unless a group whose name contains "supplement" was excluded), plus
+  `excluded_groups` and `excluded_servings` with `--exclude-group`. The
+  `cronometer-csv` format leaves these out to keep Cronometer's columns
+  exact and notes the exclusion on stderr. The MCP `nutrition_daily` tool
+  gains the `format` and `exclude-group` parameters.
+- `foods recent` / `foods frequent` JSON has `total_foods` (distinct foods in
+  the window that match `--query`, before `--limit`) and `truncated` next to
+  `foods_count`; the text output says "N of M food(s)" when `--limit` cut the
+  list.
+- README: a Codex (`~/.codex/config.toml`) MCP snippet and a "daily totals
+  for a coach or an importer" recipe.
+
+Fixed
+- `foods frequent --help` printed `foods recent` in its usage line; it now
+  shows `foods frequent` (aliases `frequent, recent`).
 
 Changed
+- CI and release workflows use `actions/checkout@v5` and
+  `actions/setup-go@v6` (Node 20 deprecation).
 - The primary commands are now `cronometer-cli` and `cronometer-mcp`.
   Install with `go install github.com/rsub122/cronometer-cli/cmd/cronometer-cli@latest`
   (and `.../cmd/cronometer-mcp@latest`). The previous names, `cronometer-pp-cli`

@@ -64,8 +64,8 @@ func TestNutritionDailyRPCPathSpendsNoExport(t *testing.T) {
 	if v, ok := r["vitamin_c_mg"]; !ok || v != nil {
 		t.Fatalf("a nutrient the RPC did not return must be null (key present), got %v %v", v, ok)
 	}
-	if len(r) != len(cronometer.DailySummaryColumns)+2 {
-		t.Fatalf("row has %d keys, want %d (every export column + date + completed)", len(r), len(cronometer.DailySummaryColumns)+2)
+	if len(r) != len(cronometer.DailySummaryColumns)+3 || r["supplements_included"] != true {
+		t.Fatalf("row has %d keys, want %d (every export column + date + completed + supplements_included)", len(r), len(cronometer.DailySummaryColumns)+3)
 	}
 	if rows[1]["energy_kcal"] != nil || rows[1]["completed"] != false {
 		t.Fatalf("exercise-only day must have null nutrients like the export: %v", rows[1])
