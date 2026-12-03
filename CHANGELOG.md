@@ -2,6 +2,15 @@
 
 Newest first.
 
+## Unreleased
+
+Added
+- Offline tests for `internal/config`, `internal/cache`, the
+  `nutrition daily --format cronometer-csv` output (with a golden file),
+  `--exclude-group` edge cases, `--csv`/`--plain`/`--json` precedence, the
+  `--version`/`--help` entry points of all four binaries, and the MCP tool
+  counts (81 total, 38 read-only). No behavior change.
+
 ## v0.6.0 (2026-12-03)
 
 Added
