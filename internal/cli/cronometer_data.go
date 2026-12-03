@@ -165,6 +165,14 @@ counts them across processes and refuses at the limit (see 'export budget').`,
 			if format != "csv" && format != "json" {
 				return usageErr(fmt.Errorf("--format must be csv or json"))
 			}
+			if cmd.Flags().Changed("format") {
+				if format == "json" && (flags.csv || flags.plain) {
+					return usageErr(fmt.Errorf("--format json cannot be combined with --csv or --plain"))
+				}
+				if format == "csv" && flags.asJSON && cmd.Flags().Changed("json") {
+					return usageErr(fmt.Errorf("--format csv cannot be combined with --json"))
+				}
+			}
 			if kind == "all" && output == "" {
 				return usageErr(fmt.Errorf("export all needs --output <directory>"))
 			}

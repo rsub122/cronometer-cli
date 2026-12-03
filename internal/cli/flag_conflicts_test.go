@@ -5,11 +5,9 @@ import (
 	"testing"
 )
 
-// Output-format flags are not mutually exclusive on the main read commands:
-// when several are given one wins, silently and without an error. The order
-// is --csv, then --plain, then JSON. These tests pin that behavior so a
-// change to it is deliberate. (nutrition daily --format cronometer-csv is
-// the one place the combination is a usage error; see nutrition_csv_test.go.)
+// --json, --csv and --plain are mutually exclusive: giving two or more is a
+// usage error (exit 2, one-line message naming the flags) before any network
+// call. --select and --agent still combine with a single format.
 
 type outputCase struct {
 	name string
@@ -30,33 +28,42 @@ func firstLine(s string) string {
 	return line
 }
 
-func TestCSVAndPlainTogetherCSVWins(t *testing.T) {
+func TestConflictingOutputFlagsExit2(t *testing.T) {
+	f := seedTotalsFake(t)
+	cases := []struct {
+		flags []string
+		msg   string
+	}{
+		{[]string{"--csv", "--plain"}, "--csv and --plain cannot be used together"},
+		{[]string{"--plain", "--csv"}, "--csv and --plain cannot be used together"},
+		{[]string{"--csv", "--json"}, "--json and --csv cannot be used together"},
+		{[]string{"--plain", "--json"}, "--json and --plain cannot be used together"},
+		{[]string{"--json", "--csv", "--plain"}, "--json and --csv and --plain cannot be used together"},
+		{[]string{"--agent", "--json", "--csv"}, "--json and --csv cannot be used together"},
+		{[]string{"--csv", "--plain", "--select", "date"}, "--csv and --plain cannot be used together"},
+	}
 	for _, c := range outputCommands(t) {
-		out, errOut, code := runCLIStreams(t, append(append([]string{}, c.args...), "--csv", "--plain")...)
-		if code != 0 {
-			t.Fatalf("%s: exit %d: %s", c.name, code, errOut)
+		for _, tc := range cases {
+			out, errOut, code := runCLIStreams(t, append(append([]string{}, c.args...), tc.flags...)...)
+			if code != 2 || out != "" || !strings.Contains(errOut, tc.msg) {
+				t.Errorf("%s %v: exit %d stdout %q stderr %q", c.name, tc.flags, code, out, errOut)
+			}
 		}
-		h := firstLine(out)
-		if !strings.Contains(h, ",") || strings.Contains(h, "\t") || strings.HasPrefix(out, "[") || strings.HasPrefix(out, "{") {
-			t.Errorf("%s: --csv --plain should print CSV, got %.80q", c.name, out)
-		}
-		// flag order does not matter
-		out2, _, code2 := runCLIStreams(t, append(append([]string{}, c.args...), "--plain", "--csv")...)
-		if code2 != 0 || out2 != out {
-			t.Errorf("%s: --plain --csv differs from --csv --plain", c.name)
-		}
+	}
+	if len(f.Calls) != 0 {
+		t.Fatalf("usage errors must not call Cronometer: %v", f.Calls)
 	}
 }
 
-func TestPlainBeatsJSONAndCSVBeatsJSON(t *testing.T) {
+func TestSingleOutputFlagStillWorks(t *testing.T) {
 	for _, c := range outputCommands(t) {
-		plain, _, code := runCLIStreams(t, append(append([]string{}, c.args...), "--plain", "--json")...)
-		if code != 0 || !strings.Contains(firstLine(plain), "\t") || strings.HasPrefix(plain, "[") || strings.HasPrefix(plain, "{") {
-			t.Errorf("%s: --plain --json: exit %d out %.80q", c.name, code, plain)
+		csv, _, code := runCLIStreams(t, append(append([]string{}, c.args...), "--csv")...)
+		if code != 0 || !strings.Contains(firstLine(csv), ",") || strings.HasPrefix(csv, "{") {
+			t.Errorf("%s: --csv: exit %d out %.80q", c.name, code, csv)
 		}
-		csv, _, code := runCLIStreams(t, append(append([]string{}, c.args...), "--csv", "--json")...)
-		if code != 0 || !strings.Contains(firstLine(csv), ",") || strings.HasPrefix(csv, "[") || strings.HasPrefix(csv, "{") {
-			t.Errorf("%s: --csv --json: exit %d out %.80q", c.name, code, csv)
+		plain, _, code := runCLIStreams(t, append(append([]string{}, c.args...), "--plain")...)
+		if code != 0 || !strings.Contains(firstLine(plain), "\t") {
+			t.Errorf("%s: --plain: exit %d out %.80q", c.name, code, plain)
 		}
 		js, _, code := runCLIStreams(t, append(append([]string{}, c.args...), "--json")...)
 		if code != 0 || !(strings.HasPrefix(js, "[") || strings.HasPrefix(js, "{")) {
@@ -65,7 +72,7 @@ func TestPlainBeatsJSONAndCSVBeatsJSON(t *testing.T) {
 	}
 }
 
-func TestSelectWorksWithCSVAndPlain(t *testing.T) {
+func TestSelectWorksWithEachFormat(t *testing.T) {
 	seedTotalsFake(t)
 	base := []string{"nutrition", "daily", "--start", "2030-08-19", "--end", "2030-08-23", "--select", "date,energy_kcal"}
 	csvOut, _, code := runCLIStreams(t, append(append([]string{}, base...), "--csv")...)
@@ -76,15 +83,22 @@ func TestSelectWorksWithCSVAndPlain(t *testing.T) {
 	if code != 0 || !strings.HasPrefix(plainOut, "date\tenergy_kcal\n2030-08-20\t1234.57\n") {
 		t.Fatalf("--plain --select: exit %d %q", code, plainOut)
 	}
-	// --csv wins over --plain here too, and --select still applies
-	both, _, code := runCLIStreams(t, append(append([]string{}, base...), "--csv", "--plain")...)
-	if code != 0 || both != csvOut {
-		t.Fatalf("--csv --plain --select: exit %d %q", code, both)
+	js, _, code := runCLIStreams(t, append(append([]string{}, base...), "--json")...)
+	if code != 0 || !strings.Contains(js, "energy_kcal") {
+		t.Fatalf("--json --select: exit %d %q", code, js)
 	}
-	// and over --json
-	j, _, code := runCLIStreams(t, append(append([]string{}, base...), "--csv", "--json")...)
-	if code != 0 || j != csvOut {
-		t.Fatalf("--csv --json --select: exit %d %q", code, j)
+}
+
+func TestExportFormatConflicts(t *testing.T) {
+	f := seedTotalsFake(t)
+	for _, extra := range [][]string{{"--format", "json", "--csv"}, {"--format", "json", "--plain"}, {"--format", "csv", "--json"}} {
+		out, errOut, code := runCLIStreams(t, append([]string{"export", "daily-summary", "--days", "3"}, extra...)...)
+		if code != 2 || out != "" || !strings.Contains(errOut, "cannot be combined") {
+			t.Errorf("%v: exit %d stdout %q stderr %q", extra, code, out, errOut)
+		}
+	}
+	if len(f.Calls) != 0 {
+		t.Fatalf("usage errors must not call Cronometer: %v", f.Calls)
 	}
 }
 
@@ -96,7 +110,7 @@ func TestFormatCronometerCSVRejectsEveryOutputFlagCombination(t *testing.T) {
 	} {
 		args := append([]string{"nutrition", "daily", "--days", "3", "--format", "cronometer-csv"}, combo...)
 		out, errOut, code := runCLIStreams(t, args...)
-		if code != 2 || out != "" || !strings.Contains(errOut, "dailysummary.csv columns only") {
+		if code != 2 || out != "" || !strings.Contains(errOut, "cannot be used together") && !strings.Contains(errOut, "dailysummary.csv columns only") {
 			t.Errorf("%v: exit %d stdout %q stderr %q", combo, code, out, errOut)
 		}
 	}
@@ -105,7 +119,7 @@ func TestFormatCronometerCSVRejectsEveryOutputFlagCombination(t *testing.T) {
 	}
 }
 
-func TestAgentFlagAloneIsJSONEnvelopeButYieldsToCSV(t *testing.T) {
+func TestAgentFlagAloneIsJSONEnvelopeAndYieldsToCSV(t *testing.T) {
 	seedTotalsFake(t)
 	args := []string{"nutrition", "daily", "--start", "2030-08-20", "--end", "2030-08-20"}
 	js, _, code := runCLIStreams(t, append(append([]string{}, args...), "--agent")...)

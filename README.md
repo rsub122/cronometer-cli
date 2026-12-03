@@ -73,7 +73,7 @@ cronometer-cli nutrition daily --days 30 --exclude-group Supplements --format cr
 
 `--exclude-group NAME` takes one diary group out of each day's totals, for example a group you renamed to Supplements. It is matched against your account's groups, which `diary-groups` lists; an unknown name exits 2. Each excluded serving's nutrients come from the food's per-100 g values and are subtracted. If a food can't be read, that day's nutrients are null instead of guessed. JSON rows carry `supplements_included`, which is `false` only when a group whose name contains "supplement" was excluded, plus `excluded_groups` and `excluded_servings` when you exclude anything.
 
-Every command accepts `--json`, `--csv`, `--plain` and `--select field,...`. `--agent` sets JSON output and disables prompts for scripts and agents. Commands that change your account ask for confirmation, accept `--dry-run`, and need `--yes` when not run interactively.
+Every command accepts `--json`, `--csv`, `--plain` and `--select field,...`. Pick one of `--json`, `--csv` or `--plain`; combining two exits 2. `--agent` sets JSON output and disables prompts for scripts and agents. Commands that change your account ask for confirmation, accept `--dry-run`, and need `--yes` when not run interactively.
 
 Set `CRONOMETER_ACCOUNT_TZ` (an IANA zone such as `America/New_York`) if the machine's time zone differs from your Cronometer account's, so `today` and `yesterday` resolve to the right day.
 

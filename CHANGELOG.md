@@ -4,10 +4,19 @@ Newest first.
 
 ## Unreleased
 
+Changed
+- `--json`, `--csv` and `--plain` are now mutually exclusive on every command:
+  giving two or more exits 2 with `--csv and --plain cannot be used together`
+  (flags named in the order given) before any network call. Previously
+  `--csv` silently won over `--plain` and `--json`, and `--plain` over
+  `--json`. `export --format json` with `--csv`/`--plain`, and `export
+  --format csv` with `--json`, also exit 2. `--select` and `--agent` are
+  unaffected.
+
 Added
 - Offline tests for `internal/config`, `internal/cache`, the
   `nutrition daily --format cronometer-csv` output (with a golden file),
-  `--exclude-group` edge cases, `--csv`/`--plain`/`--json` precedence, the
+  `--exclude-group` edge cases, `--csv`/`--plain`/`--json` conflicts, the
   `--version`/`--help` entry points of all four binaries, and the MCP tool
   counts (81 total, 38 read-only). No behavior change.
 

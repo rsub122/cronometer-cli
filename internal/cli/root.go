@@ -296,6 +296,9 @@ Run 'cronometer-cli doctor' to verify connectivity.`,
 
 	rootCmd.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {
 		var appliedProfile *Profile
+		if err := checkOutputFlagConflicts(cmd); err != nil {
+			return err
+		}
 		if err := enforceMCPBoundProfile(cmd, flags); err != nil {
 			return err
 		}
@@ -475,4 +478,23 @@ func (f *rootFlags) printTable(w *cobra.Command, headers []string, rows [][]stri
 		fmt.Fprintln(tw, line)
 	}
 	return tw.Flush()
+}
+
+// checkOutputFlagConflicts rejects explicit combinations of the mutually
+// exclusive output selectors (--json, --csv, --plain) with a usage error
+// (exit 2) before any network call. Only flags set to true on the command
+// line count; --agent's implied JSON, --select and --compact still combine.
+func checkOutputFlagConflicts(cmd *cobra.Command) error {
+	var set []string
+	for _, name := range []string{"json", "csv", "plain"} {
+		f := cmd.Flags().Lookup(name)
+		if f == nil || !f.Changed || f.Value.String() != "true" {
+			continue
+		}
+		set = append(set, "--"+name)
+	}
+	if len(set) < 2 {
+		return nil
+	}
+	return usageErr(fmt.Errorf("%s cannot be used together; pick one output format", strings.Join(set, " and ")))
 }
