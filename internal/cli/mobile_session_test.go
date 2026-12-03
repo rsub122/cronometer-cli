@@ -28,7 +28,7 @@ func TestKeepaliveDeadMobileAuthFailedExit4(t *testing.T) {
 		t.Fatalf("%v: %s", err, stdout)
 	}
 	if got.OK || got.Web == nil || got.Web.Verified == nil || !*got.Web.Verified ||
-		got.Mobile == nil || got.Mobile.Verified == nil || *got.Mobile.Verified || got.Mobile.Next != "cronometer-pp-cli auth mobile-login" {
+		got.Mobile == nil || got.Mobile.Verified == nil || *got.Mobile.Verified || got.Mobile.Next != "cronometer-cli auth mobile-login" {
 		t.Fatalf("unexpected: %s", stdout)
 	}
 }
@@ -77,7 +77,7 @@ func TestAuthStatusDeadMobileWarnsExit0(t *testing.T) {
 		t.Fatalf("%v: %s", err, stdout)
 	}
 	if got.Verified == nil || !*got.Verified || got.Mobile == nil || !got.Mobile.Dead || got.Mobile.Verified == nil || *got.Mobile.Verified ||
-		got.Mobile.Next != "cronometer-pp-cli auth mobile-login" || !strings.Contains(got.Mobile.VerifyError, "Authentication Failed") {
+		got.Mobile.Next != "cronometer-cli auth mobile-login" || !strings.Contains(got.Mobile.VerifyError, "Authentication Failed") {
 		t.Fatalf("unexpected: %s", stdout)
 	}
 	if !strings.Contains(stderr, "MOBILE session is dead") {

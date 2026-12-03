@@ -225,7 +225,7 @@ func (f dupeFinding) deleteHint() string {
 	if f.Kind == "exercise" {
 		parent = "exercises"
 	}
-	return fmt.Sprintf("cronometer-pp-cli %s delete %s --date %s --yes", parent, strings.Join(f.IDs[1:], " "), f.Date)
+	return fmt.Sprintf("cronometer-cli %s delete %s --date %s --yes", parent, strings.Join(f.IDs[1:], " "), f.Date)
 }
 
 func (f dupeFinding) view() map[string]any {
@@ -324,10 +324,10 @@ deleted. Cronometer exposes no import source/origin for entries, so "source"
 is always null. Ranges: --date, --start/--end, --days, or --range A..B
 (at most 93 days). Exit code is 0 whether or not duplicates are found; use
 "findings" (JSON) to branch.`,
-		Example: `  cronometer-pp-cli diary dupes
-  cronometer-pp-cli diary dupes --date 2026-10-12 --json
-  cronometer-pp-cli diary dupes --range 2026-10-01..2026-10-31
-  cronometer-pp-cli diary dupes --days 14 --min-kcal 50`,
+		Example: `  cronometer-cli diary dupes
+  cronometer-cli diary dupes --date 2026-10-12 --json
+  cronometer-cli diary dupes --range 2026-10-01..2026-10-31
+  cronometer-cli diary dupes --days 14 --min-kcal 50`,
 		Annotations: map[string]string{"pp:data-source": "live"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// pp:data-source live

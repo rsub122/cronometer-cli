@@ -1,6 +1,6 @@
 # Agent and contributor guide
 
-`cronometer-pp-cli` is a Go CLI plus an MCP server (`cronometer-pp-mcp`) for
+`cronometer-cli` is a Go CLI plus an MCP server (`cronometer-mcp`) for
 Cronometer's undocumented web endpoints. The skeleton was generated with
 [CLI Printing Press](https://github.com/mvanhorn/cli-printing-press); the
 Cronometer transport in `internal/cronometer` and the commands in
@@ -9,10 +9,10 @@ Cronometer transport in `internal/cronometer` and the commands in
 ## Runtime discovery
 
 ```bash
-cronometer-pp-cli doctor --json
-cronometer-pp-cli agent-context --pretty
-cronometer-pp-cli which "<capability>" --json
-cronometer-pp-cli <command> --help
+cronometer-cli doctor --json
+cronometer-cli agent-context --pretty
+cronometer-cli which "<capability>" --json
+cronometer-cli <command> --help
 ```
 
 Add `--agent` for JSON, compact output, no prompts and no color. Before a

@@ -83,8 +83,8 @@ func newCronoTargetsCmd(flags *rootFlags) *cobra.Command {
 	}
 	var date string
 	show := newGWTReadCmd(flags, "show", "Effective macro targets (calories, protein, net carbs, fat) for a day", "getDailyMacroTargetTemplate",
-		`  cronometer-pp-cli targets show
-  cronometer-pp-cli targets show --date 2026-10-01 --json`,
+		`  cronometer-cli targets show
+  cronometer-cli targets show --date 2026-10-01 --json`,
 		func(s *cronoSession, r *cronometer.Response) any {
 			now, nerr := accountNow()
 			if nerr != nil {
@@ -124,7 +124,7 @@ func newCronoTargetsCmd(flags *rootFlags) *cobra.Command {
 	show.Flags().StringVar(&date, "date", "", "Day YYYY-MM-DD (default today)")
 	cmd.AddCommand(show,
 		newGWTReadCmd(flags, "schedule", "Weekly macro schedule: which template applies each weekday", "getAllMacroSchedules",
-			`  cronometer-pp-cli targets schedule`,
+			`  cronometer-cli targets schedule`,
 			func(_ *cronoSession, r *cronometer.Response) any {
 				v, err := cronometer.ParseMacroSchedules(r)
 				if err != nil {
@@ -133,7 +133,7 @@ func newCronoTargetsCmd(flags *rootFlags) *cobra.Command {
 				return nonNil(v)
 			}, nil),
 		newGWTReadCmd(flags, "templates", "Saved macro target templates", "getMacroTargetTemplates",
-			`  cronometer-pp-cli targets templates --json`,
+			`  cronometer-cli targets templates --json`,
 			func(_ *cronoSession, r *cronometer.Response) any {
 				v, err := cronometer.ParseMacroTemplates(r)
 				if err != nil {
@@ -153,8 +153,8 @@ func newCronoFastsCmd(flags *rootFlags) *cobra.Command {
 	}
 	var start, end string
 	list := newRPCReadCmd(flags, "list", "Fasts with decoded start/end times, names, and status (all history, or --start/--end)",
-		`  cronometer-pp-cli fasts list
-  cronometer-pp-cli fasts list --start 2026-09-01 --end 2026-09-30 --json`,
+		`  cronometer-cli fasts list
+  cronometer-cli fasts list --start 2026-09-01 --end 2026-09-30 --json`,
 		func(s *cronoSession) (*cronometer.RPC, error) {
 			if start == "" && end == "" {
 				return s.c.ReadRPC("getUserFasts", nil)
@@ -186,8 +186,8 @@ func newCronoFastsCmd(flags *rootFlags) *cobra.Command {
 	list.Flags().StringVar(&start, "start", "", "Range start YYYY-MM-DD")
 	list.Flags().StringVar(&end, "end", "", "Range end YYYY-MM-DD")
 	stats := newRPCReadCmd(flags, "stats", "Fasting statistics (Cronometer's completed-fast stats plus active/upcoming counts)",
-		`  cronometer-pp-cli fasts stats
-  cronometer-pp-cli fasts stats --json`,
+		`  cronometer-cli fasts stats
+  cronometer-cli fasts stats --json`,
 		func(s *cronoSession) (*cronometer.RPC, error) { return s.c.ReadRPC("getFastingStats", nil) },
 		func(s *cronoSession, r *cronometer.Response) any {
 			st, err := cronometer.ParseFastingStats(r)
@@ -278,7 +278,7 @@ func fastingStatsView(s *cronoSession, st cronometer.FastingStats) map[string]an
 
 func newCronoRepeatItemsCmd(flags *rootFlags) *cobra.Command {
 	return newGWTReadCmd(flags, "repeat-items", "Recurring foods that auto-log on chosen weekdays", "getRepeatedItems",
-		`  cronometer-pp-cli repeat-items`,
+		`  cronometer-cli repeat-items`,
 		func(_ *cronoSession, r *cronometer.Response) any { return nonNil(cronometer.ParseRepeatedItems(r)) }, nil)
 }
 
@@ -293,8 +293,8 @@ func newCronoFoodsCmd(flags *rootFlags) *cobra.Command {
 	search := &cobra.Command{
 		Use:   "search <query>",
 		Short: "Search foods via the web app's REST food search",
-		Example: `  cronometer-pp-cli foods search "greek yogurt"
-  cronometer-pp-cli foods search oats --max 10 --json`,
+		Example: `  cronometer-cli foods search "greek yogurt"
+  cronometer-cli foods search oats --max 10 --json`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 {
@@ -338,7 +338,7 @@ func newCronoFoodsCmd(flags *rootFlags) *cobra.Command {
 
 	var foodID string
 	get := newGWTReadCmd(flags, "get <food-source-id>", "Food detail: serving measures (ids, grams) and names (GWT getFood)", "getFood",
-		`  cronometer-pp-cli foods get 24272784`,
+		`  cronometer-cli foods get 24272784`,
 		func(_ *cronoSession, r *cronometer.Response) any {
 			fsid, _ := strconv.ParseInt(foodID, 10, 64)
 			return map[string]any{
@@ -384,8 +384,8 @@ every other group, and on default-layout accounts (no DIDEVIMP) it appears
 nowhere, so --select device_data then warns "matched no fields". Writes resolve --meal
 against this list (name, ignoring case and spaces; number; or auto) and
 refuse disabled groups.`,
-		Example: `  cronometer-pp-cli diary-groups
-  cronometer-pp-cli diary-groups --live`,
+		Example: `  cronometer-cli diary-groups
+  cronometer-cli diary-groups --live`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if dryRunOK(flags) {
 				return writeDryRun(cmd.OutOrStdout(), flags, "read diary groups")
@@ -452,8 +452,8 @@ compares the live CRC of every type the CLI decodes by field index
 generated from: layout_drift lists changes, and the command exits 5 when any
 are found (a changed CRC usually means a field was added or dropped). Needs no
 credentials; run it when commands start failing after a Cronometer deploy.`,
-		Example: `  cronometer-pp-cli gwt check
-  cronometer-pp-cli gwt check --json`,
+		Example: `  cronometer-cli gwt check
+  cronometer-cli gwt check --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if dryRunOK(flags) {
 				return writeDryRun(cmd.OutOrStdout(), flags, "GET cronometer.nocache.js, <perm>.cache.js, <policy>.gwt.rpc")

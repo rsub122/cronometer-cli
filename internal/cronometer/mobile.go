@@ -96,7 +96,7 @@ func (e *MobileLoginError) Error() string {
 		if e.Message != "" {
 			msg += ": " + e.Message
 		}
-		return msg + e.where() + "; log in again with: cronometer-pp-cli auth mobile-login"
+		return msg + e.where() + "; log in again with: cronometer-cli auth mobile-login"
 	}
 	if e.Message == "" {
 		return "cronometer mobile login failed: " + e.Kind + e.where()

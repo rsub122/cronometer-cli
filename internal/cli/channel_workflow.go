@@ -32,10 +32,10 @@ func newWorkflowStatusCmd(flags *rootFlags) *cobra.Command {
 		Short:       "Show local archive status and sync state for all resources",
 		Annotations: map[string]string{"mcp:read-only": "true"},
 		Example: `  # Show archive status
-  cronometer-pp-cli workflow status
+  cronometer-cli workflow status
 
   # Show status as JSON
-  cronometer-pp-cli workflow status --json`,
+  cronometer-cli workflow status --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if dbPath == "" {
 				dbPath = defaultDBPath("cronometer-pp-cli")

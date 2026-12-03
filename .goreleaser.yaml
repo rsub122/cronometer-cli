@@ -1,14 +1,30 @@
-# GoReleaser v2 config. Builds cronometer-pp-cli and cronometer-pp-mcp for
-# macOS, Linux and Windows (amd64, arm64) and publishes archives plus
-# checksums.txt to the GitHub release for each v* tag.
+# GoReleaser v2 config. Builds cronometer-cli and cronometer-mcp, plus the
+# legacy cronometer-pp-cli and cronometer-pp-mcp aliases, for macOS, Linux
+# and Windows (amd64, arm64) and publishes archives plus checksums.txt to
+# the GitHub release for each v* tag.
+#
+# Archive names use the project_name cronometer-cli
+# (cronometer-cli_<version>_<os>_<arch>). Releases through v0.5.1 used
+# project_name cronometer-pp-cli, so those archive names are not reused.
 version: 2
-project_name: cronometer-pp-cli
+project_name: cronometer-cli
 
 before:
   hooks:
     - go mod download
 
 builds:
+  - id: cronometer-cli
+    main: ./cmd/cronometer-cli
+    binary: cronometer-cli
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X github.com/rsub122/cronometer-cli/internal/cli.version={{ .Version }}
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
   - id: cronometer-pp-cli
     main: ./cmd/cronometer-pp-cli
     binary: cronometer-pp-cli
@@ -20,6 +36,17 @@ builds:
       - -s -w -X github.com/rsub122/cronometer-cli/internal/cli.version={{ .Version }}
     goos: [darwin, linux, windows]
     goarch: [amd64, arm64]
+  - id: cronometer-mcp
+    main: ./cmd/cronometer-mcp
+    binary: cronometer-mcp
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X github.com/rsub122/cronometer-cli/internal/mcp/mcpapp.version={{ .Version }}
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
   - id: cronometer-pp-mcp
     main: ./cmd/cronometer-pp-mcp
     binary: cronometer-pp-mcp
@@ -28,13 +55,13 @@ builds:
     flags:
       - -trimpath
     ldflags:
-      - -s -w -X main.version={{ .Version }}
+      - -s -w -X github.com/rsub122/cronometer-cli/internal/mcp/mcpapp.version={{ .Version }}
     goos: [darwin, linux, windows]
     goarch: [amd64, arm64]
 
 archives:
   - id: default
-    ids: [cronometer-pp-cli, cronometer-pp-mcp]
+    ids: [cronometer-cli, cronometer-pp-cli, cronometer-mcp, cronometer-pp-mcp]
     formats: [tar.gz]
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     format_overrides:

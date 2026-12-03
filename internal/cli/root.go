@@ -248,16 +248,16 @@ func isCobraUsageError(err error) bool {
 
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
-		Use:   "cronometer-pp-cli",
+		Use:   cliutil.CommandName,
 		Short: "Manage cronometer resources via the cronometer API",
 		Long: `Manage cronometer resources via the cronometer API.
 
 Add --agent to any command for JSON output + non-interactive mode.
-Run 'cronometer-pp-cli doctor' to verify connectivity.`,
+Run 'cronometer-cli doctor' to verify connectivity.`,
 		SilenceUsage: true,
 		Version:      version,
 	}
-	rootCmd.SetVersionTemplate("cronometer-pp-cli {{ .Version }}\n")
+	rootCmd.SetVersionTemplate(cliutil.CommandName + " {{ .Version }}\n")
 
 	rootCmd.PersistentFlags().BoolVar(&flags.asJSON, "json", false, "Output as JSON")
 	rootCmd.PersistentFlags().BoolVar(&flags.compact, "compact", false, "Return only key fields (id, name, status, timestamps) for minimal token usage")
@@ -281,7 +281,7 @@ Run 'cronometer-pp-cli doctor' to verify connectivity.`,
 	rootCmd.PersistentFlags().BoolVar(&flags.agent, "agent", false, "Set agent-friendly output defaults (--json --compact --no-input --no-color)")
 	rootCmd.PersistentFlags().StringVar(&flags.dataSource, "data-source", "auto", "Data source for read commands: auto (live with local fallback), live (API only), local (synced data only)")
 	rootCmd.PersistentFlags().DurationVar(&flags.maxAge, "max-age", 30*time.Minute, "Maximum acceptable age of local-store data before a stderr hint suggests sync; 0 disables")
-	rootCmd.PersistentFlags().StringVar(&flags.runProfileName, "profile", "", "Apply values from a saved run profile; this does not select a client (see 'cronometer-pp-cli profile list')")
+	rootCmd.PersistentFlags().StringVar(&flags.runProfileName, "profile", "", "Apply values from a saved run profile; this does not select a client (see 'cronometer-cli profile list')")
 	rootCmd.PersistentFlags().StringVar(&flags.clientProfileName, "client-profile", "", "Select the tenant-gated client profile (env: PRINTING_PRESS_CLIENT_PROFILE)")
 	if strings.TrimSpace(os.Getenv(mcpBoundProfileEnv)) != "" {
 		if flag := rootCmd.PersistentFlags().Lookup("client-profile"); flag != nil {

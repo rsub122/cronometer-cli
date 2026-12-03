@@ -210,10 +210,10 @@ func newDoctorCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "doctor",
 		Short: "Check CLI health",
-		Example: `  cronometer-pp-cli doctor
-  cronometer-pp-cli doctor --json
-  cronometer-pp-cli doctor --fail-on warn
-  cronometer-pp-cli doctor --fail-on stale`,
+		Example: `  cronometer-cli doctor
+  cronometer-cli doctor --json
+  cronometer-cli doctor --fail-on warn
+  cronometer-cli doctor --fail-on stale`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if dryRunOK(flags) {
 				return writeDryRun(cmd.OutOrStdout(), flags, "doctor")
@@ -323,7 +323,7 @@ func newDoctorCmd(flags *rootFlags) *cobra.Command {
 					} else {
 						suggestion := suggestReadCommand(cmd.Root())
 						if suggestion != "" {
-							report["credentials"] = fmt.Sprintf("present, not verified. Run `%s %s` to confirm the token works end-to-end.", "cronometer-pp-cli", suggestion)
+							report["credentials"] = fmt.Sprintf("present, not verified. Run `%s %s` to confirm the token works end-to-end.", "cronometer-cli", suggestion)
 						} else {
 							report["credentials"] = "present, not verified. Run any read command to confirm the token works end-to-end."
 						}

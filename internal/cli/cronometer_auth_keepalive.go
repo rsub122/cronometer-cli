@@ -30,7 +30,7 @@ func idleWarning(last time.Time, now time.Time) string {
 	if last.IsZero() || now.Sub(last) < idleWarnAfter {
 		return ""
 	}
-	return fmt.Sprintf("session idle %.1f days; Cronometer has expired sessions after about a week idle. Run 'cronometer-pp-cli auth keepalive' on a schedule (for example daily) to keep it alive", now.Sub(last).Hours()/24)
+	return fmt.Sprintf("session idle %.1f days; Cronometer has expired sessions after about a week idle. Run 'cronometer-cli auth keepalive' on a schedule (for example daily) to keep it alive", now.Sub(last).Hours()/24)
 }
 
 type keepaliveSession struct {
@@ -60,7 +60,7 @@ changes and no credentials are needed or read. Run it on a timer: a mobile
 session has died after ~71 h idle and a web session after about a week, so
 every 12-24 h is enough. cron:
 
-  0 9,21 * * * cronometer-pp-cli auth keepalive --json >>"$HOME/.local/state/cronometer-keepalive.log" 2>&1
+  0 9,21 * * * cronometer-cli auth keepalive --json >>"$HOME/.local/state/cronometer-keepalive.log" 2>&1
 
 (systemd user timer or launchd StartInterval work the same way; see README).
 
@@ -71,8 +71,8 @@ example "Authentication Failed") or HTTP 401/403 counts as dead.
 Exit 0 when every saved session is live (or there are none), 4 when a saved
 session is dead and needs a fresh login, 5 on a network or server error
 (Cronometer unavailable; no re-login needed).`,
-		Example: `  cronometer-pp-cli auth keepalive
-  cronometer-pp-cli auth keepalive --only web --json`,
+		Example: `  cronometer-cli auth keepalive
+  cronometer-cli auth keepalive --only web --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if only != "" && only != "web" && only != "mobile" {
 				return usageErr(fmt.Errorf("--only must be web or mobile, got %q", only))
@@ -96,7 +96,7 @@ session is dead and needs a fresh login, 5 on a network or server error
 				sess, err := cronometer.LoadSession(path)
 				switch {
 				case errors.Is(err, cronometer.ErrNoSession):
-					ws.Next = "cronometer-pp-cli auth login"
+					ws.Next = "cronometer-cli auth login"
 				case err != nil:
 					return configErr(err)
 				default:
@@ -114,7 +114,7 @@ session is dead and needs a fresh login, 5 on a network or server error
 					if verr != nil {
 						ws.Error = verr.Error()
 						if errors.Is(verr, cronometer.ErrNotLoggedIn) {
-							ws.Next, dead = "cronometer-pp-cli auth login", true
+							ws.Next, dead = "cronometer-cli auth login", true
 						} else {
 							if errors.As(verr, new(*cronometer.UnavailableError)) {
 								ws.Next = "Cronometer unavailable; retry later (no re-login needed)"
@@ -141,7 +141,7 @@ session is dead and needs a fresh login, 5 on a network or server error
 					if !errors.Is(err, cronometer.ErrNoSession) {
 						return configErr(err)
 					}
-					ms.Next = "cronometer-pp-cli auth mobile-login"
+					ms.Next = "cronometer-cli auth mobile-login"
 				} else {
 					ms.Present = true
 					ms.IdleHours = idleHours(msess.LastUsedAt, now)
@@ -156,7 +156,7 @@ session is dead and needs a fresh login, 5 on a network or server error
 					if verr != nil {
 						ms.Error = verr.Error()
 						if errors.As(verr, &le) && le.Kind == "session" {
-							ms.Next, dead = "cronometer-pp-cli auth mobile-login", true
+							ms.Next, dead = "cronometer-cli auth mobile-login", true
 						} else {
 							failed = true
 						}

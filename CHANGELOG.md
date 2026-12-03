@@ -2,6 +2,23 @@
 
 Newest first.
 
+## Unreleased
+
+Changed
+- The primary commands are now `cronometer-cli` and `cronometer-mcp`.
+  Install with `go install github.com/rsub122/cronometer-cli/cmd/cronometer-cli@latest`
+  (and `.../cmd/cronometer-mcp@latest`). The previous names, `cronometer-pp-cli`
+  and `cronometer-pp-mcp`, remain as aliases that run the same code. Help text,
+  `--version`, and the HTTP user agent use the new names. Config, session, and
+  the local store stay under `~/.config/cronometer-pp-cli` and
+  `~/.local/share/cronometer-pp-cli`; those directories are not renamed or
+  moved. The MCP initialize server name is still `Cronometer`, so existing
+  client configs that launch the old binary name keep working.
+- Release archive names now use the `cronometer-cli` project name
+  (`cronometer-cli_<version>_<os>_<arch>`). Archives through v0.5.1 were named
+  `cronometer-pp-cli_<version>_<os>_<arch>`. Each archive includes the two
+  primary binaries and the two aliases.
+
 ## v0.5.1 (2026-11-30)
 
 Changed

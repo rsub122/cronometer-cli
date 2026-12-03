@@ -47,14 +47,14 @@ func newCronoAuthMobileLoginCmd(flags *rootFlags) *cobra.Command {
 come only from CRONOMETER_USERNAME / CRONOMETER_PASSWORD and are never written
 anywhere. The web session (session.json) is not touched.
 
-Step 1: cronometer-pp-cli auth mobile-login
+Step 1: cronometer-cli auth mobile-login
   If Cronometer asks for a one-time code, a pending file (no secrets) is saved:
   ~/.config/cronometer-pp-cli/mobile-login-pending.json (0600)
-Step 2: cronometer-pp-cli auth mobile-login --code 123456
+Step 2: cronometer-cli auth mobile-login --code 123456
   Re-sends the login with the code from a new process and saves
   ~/.config/cronometer-pp-cli/mobile-session.json (0600).`,
-		Example: `  cronometer-pp-cli auth mobile-login
-  cronometer-pp-cli auth mobile-login --code 123456`,
+		Example: `  cronometer-cli auth mobile-login
+  cronometer-cli auth mobile-login --code 123456`,
 		Annotations: map[string]string{"mcp:hidden": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if dryRunOK(flags) {
@@ -91,7 +91,7 @@ Step 2: cronometer-pp-cli auth mobile-login --code 123456
 				return emitCrono(cmd, flags, mobileLoginOut{
 					State: "code_required", Account: ch.AccountHint, ServerMessage: ch.ServerMessage, ServerFields: ch.ServerFields,
 					PendingFile: pendPath, FileMode: "0600", RequestedAt: &ch.RequestedAt, LocalExpiry: &ch.ExpiresAt,
-					Next: "cronometer-pp-cli auth mobile-login --code <CODE>",
+					Next: "cronometer-cli auth mobile-login --code <CODE>",
 				}, nil)
 			}
 			if lerr != nil {
@@ -140,9 +140,9 @@ re-logged in automatically.`,
 				if ch, cerr := cronometer.LoadMobileChallenge(pendPath); cerr == nil {
 					out.State, out.Account, out.ServerMessage = "code_required", ch.AccountHint, ch.ServerMessage
 					out.PendingFile, out.RequestedAt, out.LocalExpiry = pendPath, &ch.RequestedAt, &ch.ExpiresAt
-					out.Next = "cronometer-pp-cli auth mobile-login --code <CODE>"
+					out.Next = "cronometer-cli auth mobile-login --code <CODE>"
 				} else {
-					out.Next = "cronometer-pp-cli auth mobile-login"
+					out.Next = "cronometer-cli auth mobile-login"
 				}
 				return emitCrono(cmd, flags, out, nil)
 			}
@@ -162,7 +162,7 @@ re-logged in automatically.`,
 					out.VerifyNote = verr.Error()
 					var le *cronometer.MobileLoginError
 					if errors.As(verr, &le) && le.Kind == "session" {
-						out.State, out.Next, dead = "dead", "cronometer-pp-cli auth mobile-login", true
+						out.State, out.Next, dead = "dead", "cronometer-cli auth mobile-login", true
 					}
 				}
 			}
@@ -171,7 +171,7 @@ re-logged in automatically.`,
 			}
 			if dead {
 				// exit 4, like auth status for a dead web session
-				return authErr(fmt.Errorf("the saved mobile session is no longer valid; log in again with: cronometer-pp-cli auth mobile-login"))
+				return authErr(fmt.Errorf("the saved mobile session is no longer valid; log in again with: cronometer-cli auth mobile-login"))
 			}
 			return nil
 		},

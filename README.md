@@ -3,28 +3,30 @@
 [![CI](https://github.com/rsub122/cronometer-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/rsub122/cronometer-cli/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/rsub122/cronometer-cli.svg)](https://pkg.go.dev/github.com/rsub122/cronometer-cli)
 
-A command-line client and MCP server for your own [Cronometer](https://cronometer.com) account: food diary, daily nutrient totals, targets, biometrics, exercises, notes, fasts and CSV exports. It installs two binaries, `cronometer-pp-cli` and `cronometer-pp-mcp`.
+A command-line client and MCP server for your own [Cronometer](https://cronometer.com) account: food diary, daily nutrient totals, targets, biometrics, exercises, notes, fasts and CSV exports. It installs two binaries, `cronometer-cli` and `cronometer-mcp`.
 
 This is not [jonathancruzate/cronometer-cli](https://github.com/jonathancruzate/cronometer-cli), which is a separate Python project.
 
-> **Unofficial.** This project is not affiliated with, endorsed by, or supported by Cronometer Software Inc. Cronometer has no public API for individuals; this tool uses the same undocumented endpoints the cronometer.com web app calls, so it can stop working when Cronometer changes its app. `cronometer-pp-cli gwt check` reports, without logging in, whether the live web app still matches what the CLI expects.
+> **Unofficial.** This project is not affiliated with, endorsed by, or supported by Cronometer Software Inc. Cronometer has no public API for individuals; this tool uses the same undocumented endpoints the cronometer.com web app calls, so it can stop working when Cronometer changes its app. `cronometer-cli gwt check` reports, without logging in, whether the live web app still matches what the CLI expects.
 
 ## Install
 
 With Go 1.26.11 or newer:
 
 ```sh
-go install github.com/rsub122/cronometer-cli/cmd/cronometer-pp-cli@latest
-go install github.com/rsub122/cronometer-cli/cmd/cronometer-pp-mcp@latest   # optional MCP server
+go install github.com/rsub122/cronometer-cli/cmd/cronometer-cli@latest
+go install github.com/rsub122/cronometer-cli/cmd/cronometer-mcp@latest   # optional MCP server
 ```
 
-Or download a prebuilt archive for macOS, Linux or Windows (amd64 and arm64) from the [releases page](https://github.com/rsub122/cronometer-cli/releases). Each archive contains both binaries; verify it against `checksums.txt`:
+The previous command names, `cronometer-pp-cli` and `cronometer-pp-mcp`, remain as aliases (`go install .../cmd/cronometer-pp-cli@latest` still works). They run the same code and keep using `~/.config/cronometer-pp-cli` for the session and config, so existing setups do not need to move files.
+
+Or download a prebuilt archive for macOS, Linux or Windows (amd64 and arm64) from the [releases page](https://github.com/rsub122/cronometer-cli/releases). Each archive contains the CLI, the MCP server, and the two alias binaries; verify it against `checksums.txt`:
 
 ```sh
 sha256sum --check --ignore-missing checksums.txt
 ```
 
-From a checkout, `make install-local` builds both binaries into `~/.local/bin` (override with `BIN_DIR=...`).
+From a checkout, `make install-local` builds all four binaries into `~/.local/bin` (override with `BIN_DIR=...`).
 
 ## Quick start
 
@@ -33,8 +35,8 @@ Log in once. Credentials are read from the environment, used for a single login 
 ```sh
 export CRONOMETER_USERNAME=you@example.com
 read -rs CRONOMETER_PASSWORD && export CRONOMETER_PASSWORD
-cronometer-pp-cli auth login
-cronometer-pp-cli auth status
+cronometer-cli auth login
+cronometer-cli auth status
 ```
 
 `--password-stdin` reads the password from standard input instead. The session is saved to `~/.config/cronometer-pp-cli/session.json` with mode 0600; treat that file like a password. `auth logout` ends the session and deletes it. When a session expires, commands exit with code 4 and ask you to log in again; the CLI never logs in on its own.
@@ -42,18 +44,18 @@ cronometer-pp-cli auth status
 Some everyday commands:
 
 ```sh
-cronometer-pp-cli diary day --date 2026-11-02          # every entry on one day, with entry ids
-cronometer-pp-cli nutrition daily --days 7             # one row of nutrient totals per day
-cronometer-pp-cli nutrition remaining                  # macros left today against your target
-cronometer-pp-cli foods recent --sort frequent --limit 10
-cronometer-pp-cli foods search "greek yogurt"
-cronometer-pp-cli export budget                        # exports left in the rolling 24 hours
+cronometer-cli diary day --date 2026-11-02          # every entry on one day, with entry ids
+cronometer-cli nutrition daily --days 7             # one row of nutrient totals per day
+cronometer-cli nutrition remaining                  # macros left today against your target
+cronometer-cli foods recent --sort frequent --limit 10
+cronometer-cli foods search "greek yogurt"
+cronometer-cli export budget                        # exports left in the rolling 24 hours
 ```
 
 Example output (illustrative values, not real data):
 
 ```console
-$ cronometer-pp-cli nutrition daily --days 2 --json --select date,energy_kcal,protein_g
+$ cronometer-cli nutrition daily --days 2 --json --select date,energy_kcal,protein_g
 [
   {"date": "2026-11-01", "energy_kcal": 2105.4, "protein_g": 131.2},
   {"date": "2026-11-02", "energy_kcal": 1980.0, "protein_g": 118.6}
@@ -66,15 +68,15 @@ Set `CRONOMETER_ACCOUNT_TZ` (an IANA zone such as `America/New_York`) if the mac
 
 ## MCP server
 
-`cronometer-pp-mcp` exposes the CLI's commands as MCP tools. It uses the session saved by `cronometer-pp-cli auth login`, so log in with the CLI first, and it needs `cronometer-pp-cli` next to it or on `PATH` (or set `CRONOMETER_CLI_PATH`). Pass `--read-only` to serve only read tools; the CLI it runs then refuses writes as well.
+`cronometer-mcp` exposes the CLI's commands as MCP tools. It uses the session saved by `cronometer-cli auth login`, so log in with the CLI first, and it needs `cronometer-cli` next to it or on `PATH` (or set `CRONOMETER_CLI_PATH`). Pass `--read-only` to serve only read tools; the CLI it runs then refuses writes as well.
 
-Claude Desktop (`claude_desktop_config.json`; use the full path from `command -v cronometer-pp-mcp`, since Claude Desktop does not read your shell's `PATH`):
+Claude Desktop (`claude_desktop_config.json`; use the full path from `command -v cronometer-mcp`, since Claude Desktop does not read your shell's `PATH`):
 
 ```json
 {
   "mcpServers": {
     "cronometer": {
-      "command": "/full/path/to/cronometer-pp-mcp",
+      "command": "/full/path/to/cronometer-mcp",
       "args": ["--read-only"]
     }
   }
@@ -84,7 +86,7 @@ Claude Desktop (`claude_desktop_config.json`; use the full path from `command -v
 Claude Code:
 
 ```sh
-claude mcp add cronometer -- cronometer-pp-mcp --read-only
+claude mcp add cronometer -- cronometer-mcp --read-only
 ```
 
 Cursor (`~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project):
@@ -93,14 +95,14 @@ Cursor (`~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project):
 {
   "mcpServers": {
     "cronometer": {
-      "command": "cronometer-pp-mcp",
+      "command": "cronometer-mcp",
       "args": ["--read-only"]
     }
   }
 }
 ```
 
-Drop `--read-only` to allow write tools. The server also speaks streamable HTTP (`--transport http`); it refuses to start without `CRONOMETER_MCP_HTTP_TOKEN`, requires `Authorization: Bearer <token>` on every request, and requires `--tls-cert`/`--tls-key` for a non-loopback address.
+Drop `--read-only` to allow write tools. The server also speaks streamable HTTP (`--transport http`); it refuses to start without `CRONOMETER_MCP_HTTP_TOKEN`, requires `Authorization: Bearer <token>` on every request, and requires `--tls-cert`/`--tls-key` for a non-loopback address. Existing MCP client configs that still launch `cronometer-pp-mcp` keep working via the alias; the server still identifies itself as `Cronometer` during initialize.
 
 ## Commands
 
@@ -122,7 +124,7 @@ Drop `--read-only` to allow write tools. The server also speaks streamable HTTP 
 | `gwt check` | Compare the live web-app build against the CLI's expectations, without logging in |
 | `doctor`, `which`, `agent-context` | Health check, capability lookup, and a JSON description for agents |
 
-Run `cronometer-pp-cli <command> --help` for flags and examples.
+Run `cronometer-cli <command> --help` for flags and examples.
 
 Exit codes: 0 success, 1 other error, 2 usage error, 3 not found, 4 not logged in or session expired, 5 Cronometer error or outage, 7 export limit or rate limit reached, 10 configuration error.
 

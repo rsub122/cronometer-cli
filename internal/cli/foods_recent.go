@@ -202,9 +202,9 @@ func recentDiaryAddHint(r recentRow) string {
 		meal = strconv.Quote(meal)
 	}
 	if r.Amount != nil && r.MeasureID != 0 {
-		return fmt.Sprintf("cronometer-pp-cli diary add --date today --food %d --unit %d --amount %g --meal %s", r.FoodID, r.MeasureID, *r.Amount, meal)
+		return fmt.Sprintf("cronometer-cli diary add --date today --food %d --unit %d --amount %g --meal %s", r.FoodID, r.MeasureID, *r.Amount, meal)
 	}
-	return fmt.Sprintf("cronometer-pp-cli diary add --date today --food %d --grams %g --meal %s", r.FoodID, r.Grams, meal)
+	return fmt.Sprintf("cronometer-cli diary add --date today --food %d --grams %g --meal %s", r.FoodID, r.Grams, meal)
 }
 
 func newFoodsRecentCmd(flags *rootFlags) *cobra.Command {
@@ -236,11 +236,11 @@ no date range), counts are true diary counts for the window. Foods getFood
 cannot read show as "food <id>" with measure and amount null. Meal names come
 from the account's saved diary-group layout (Cronometer's default layout when
 none was read).`,
-		Example: `  cronometer-pp-cli foods recent
-  cronometer-pp-cli foods recent --days 30 --json
-  cronometer-pp-cli foods recent --sort frequent --limit 10
-  cronometer-pp-cli foods frequent --query yogurt --json
-  cronometer-pp-cli foods recent --end 2026-07-31 --days 31`,
+		Example: `  cronometer-cli foods recent
+  cronometer-cli foods recent --days 30 --json
+  cronometer-cli foods recent --sort frequent --limit 10
+  cronometer-cli foods frequent --query yogurt --json
+  cronometer-cli foods recent --end 2026-07-31 --days 31`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if !cmd.Flags().Changed("sort") && cmd.CalledAs() == "frequent" {
 				sortBy = "frequent"

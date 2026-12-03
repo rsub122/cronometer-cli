@@ -514,7 +514,7 @@ func newPlatformClientSourceSetCmd(flags *rootFlags) *cobra.Command {
 }
 
 func newPlatformClientListCmd(flags *rootFlags) *cobra.Command {
-	return &cobra.Command{Use: "list", Short: "List client profile names from the shared printing-press clients store for cronometer-pp-cli", Args: cobra.NoArgs, Annotations: map[string]string{"mcp:read-only": "true"}, RunE: func(cmd *cobra.Command, args []string) error {
+	return &cobra.Command{Use: "list", Short: "List client profile names from the shared printing-press clients store for cronometer-cli", Args: cobra.NoArgs, Annotations: map[string]string{"mcp:read-only": "true"}, RunE: func(cmd *cobra.Command, args []string) error {
 		names, err := platform.ListProfiles()
 		if err != nil {
 			return err
@@ -730,7 +730,7 @@ func initializePlatformReceipt(cmd *cobra.Command, flags *rootFlags) error {
 		return nil
 	}
 	writer, err := platform.NewReceiptWriter(flags.platformSession, platform.ReceiptOptions{
-		CLI:  platform.ReceiptCLI{Name: "cronometer-pp-cli", Version: version},
+		CLI:  platform.ReceiptCLI{Name: "cronometer-cli", Version: version},
 		Argv: append([]string(nil), os.Args...), ReceiptFile: flags.receiptFile, AuditDir: flags.auditDir,
 	})
 	if err != nil {

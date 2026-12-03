@@ -23,7 +23,7 @@ const (
 	DefaultBaseURL   = "https://cronometer.com"
 	gwtContentType   = "text/x-gwt-rpc; charset=UTF-8"
 	gwtModuleBase    = "https://cronometer.com/cronometer/"
-	defaultUserAgent = "Mozilla/5.0 (X11; Linux x86_64) cronometer-pp-cli/0.1"
+	defaultUserAgent = "Mozilla/5.0 (X11; Linux x86_64) cronometer-cli/0.1"
 )
 
 // ExportKinds maps CLI names to the `generate` values the export route takes.
@@ -921,7 +921,7 @@ func toStr(v any) string {
 func sortStrings(s []string) { sort.Strings(s) }
 
 // ReadOnlyEnv, when set to 1/true/yes, makes CallRPC refuse every RPC that is
-// not a read (get*/find*). cronometer-pp-mcp --read-only sets it in its own
+// not a read (get*/find*). cronometer-mcp --read-only sets it in its own
 // environment, so the companion CLI processes it spawns refuse writes too,
 // even if a write tool were somehow reached. Templated reads (authenticate,
 // generateAuthorizationToken, the ReadTemplates calls) do not go through

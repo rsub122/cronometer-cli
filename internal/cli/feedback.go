@@ -108,9 +108,9 @@ POSTed as JSON after the local write.
 Write what surprised you or tripped you up, not a bug report. The
 loop is: agent notices friction -> one invocation -> captured -> the
 maintainer sees it.`,
-		Example: `  cronometer-pp-cli feedback "docs said exclusive but the boundary is inclusive"
-  cronometer-pp-cli feedback --stdin < notes.txt
-  cronometer-pp-cli feedback list`,
+		Example: `  cronometer-cli feedback "docs said exclusive but the boundary is inclusive"
+  cronometer-cli feedback --stdin < notes.txt
+  cronometer-cli feedback list`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var text string
 			if useStdin {
@@ -134,7 +134,7 @@ maintainer sees it.`,
 
 			entry := FeedbackEntry{
 				Text:      text,
-				CLI:       "cronometer-pp-cli",
+				CLI:       "cronometer-cli",
 				Version:   version,
 				AgentID:   os.Getenv("AGENT_ID"),
 				Timestamp: time.Now().UTC(),
@@ -190,9 +190,9 @@ func newFeedbackListCmd(flags *rootFlags) *cobra.Command {
 		Annotations: map[string]string{
 			"mcp:read-only": "true",
 		},
-		Example: `  cronometer-pp-cli feedback list
-  cronometer-pp-cli feedback list --limit 5
-  cronometer-pp-cli feedback list --json`,
+		Example: `  cronometer-cli feedback list
+  cronometer-cli feedback list --limit 5
+  cronometer-cli feedback list --json`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if dryRunOK(flags) {
 				return writeDryRun(cmd.OutOrStdout(), flags, "feedback list")

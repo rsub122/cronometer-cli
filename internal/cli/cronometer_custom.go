@@ -33,7 +33,7 @@ func openMobile(flags *rootFlags) (*mobileCtx, error) {
 	}
 	s, err := cronometer.LoadMobileSession(sp)
 	if errors.Is(err, cronometer.ErrNoSession) {
-		return nil, authErr(fmt.Errorf("no mobile session; run: cronometer-pp-cli auth mobile-login"))
+		return nil, authErr(fmt.Errorf("no mobile session; run: cronometer-cli auth mobile-login"))
 	}
 	if err != nil {
 		return nil, configErr(err)
@@ -221,7 +221,7 @@ func newShowCmd(flags *rootFlags, kind string) *cobra.Command {
 	return annotateRead(&cobra.Command{
 		Use:     "show <id>",
 		Short:   "Show one of your " + kind + "s as Cronometer stored it (measures, per-100 g macros" + map[string]string{"food": ")", "recipe": ", ingredients, stored batch weight)"}[kind],
-		Example: "  cronometer-pp-cli " + use + " show <id> --json",
+		Example: "  cronometer-cli " + use + " show <id> --json",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
 				return cmd.Help()
@@ -370,7 +370,7 @@ func newFoodsCustomCmd(flags *rootFlags) *cobra.Command {
 		Use:   "custom",
 		Short: "Create, edit, show, delete, or list your custom foods (mobile API session; see auth mobile-login)",
 		Long: `Custom foods are written through Cronometer's mobile API, so run
-'cronometer-pp-cli auth mobile-login' once first. Nutrition flags are per
+'cronometer-cli auth mobile-login' once first. Nutrition flags are per
 serving; Cronometer stores them per 100 g. Deletes go through the web app's
 deleteFood call on the 'auth login' session. CRONOMETER_READ_ONLY=1 refuses
 every write. New foods also get g and oz measures so they can be recipe
@@ -382,7 +382,7 @@ ingredients. Cronometer renames the first serving label to "serving" (e.g.
 	list := &cobra.Command{
 		Use:     "list",
 		Short:   "List your custom foods (mobile get_myfoods)",
-		Example: `  cronometer-pp-cli foods custom list --json`,
+		Example: `  cronometer-cli foods custom list --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return listMine(cmd, flags, "food")
 		},
@@ -392,8 +392,8 @@ ingredients. Cronometer renames the first serving label to "serving" (e.g.
 	create := &cobra.Command{
 		Use:   "create",
 		Short: "Create a custom food from per-serving nutrition (mobile add_food)",
-		Example: `  cronometer-pp-cli foods custom create --name "Protein bar" --serving-g 60 --kcal 210 --protein 20 --fat 7 --carbs 22 --fiber 9
-  cronometer-pp-cli foods custom create --name "Test" --serving-g 100 --kcal 100 --dry-run --json`,
+		Example: `  cronometer-cli foods custom create --name "Protein bar" --serving-g 60 --kcal 210 --protein 20 --fat 7 --carbs 22 --fiber 9
+  cronometer-cli foods custom create --name "Test" --serving-g 100 --kcal 100 --dry-run --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			in := cronometer.CustomFoodInput{ServingGrams: 100}
 			if err := cf.apply(cmd, &in); err != nil {
@@ -440,8 +440,8 @@ ingredients. Cronometer renames the first serving label to "serving" (e.g.
 	edit := &cobra.Command{
 		Use:   "edit <food-id>",
 		Short: "Edit one of your custom foods; only the flags you pass change (mobile add_food with the food's id)",
-		Example: `  cronometer-pp-cli foods custom edit <food-id> --kcal 220 --protein 21 --yes
-  cronometer-pp-cli foods custom edit <food-id> --name "Protein bar (choc)" --dry-run`,
+		Example: `  cronometer-cli foods custom edit <food-id> --kcal 220 --protein 21 --yes
+  cronometer-cli foods custom edit <food-id> --name "Protein bar (choc)" --dry-run`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
 				return cmd.Help()
@@ -508,7 +508,7 @@ ingredients. Cronometer renames the first serving label to "serving" (e.g.
 		Long: `Only ids listed by 'foods custom list' are accepted. Uses the web app's
 deleteFood call, so the 'auth login' session must be live too. Diary entries
 that used the food are not removed.`,
-		Example: `  cronometer-pp-cli foods custom delete <food-id> --yes`,
+		Example: `  cronometer-cli foods custom delete <food-id> --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return deleteMine(cmd, flags, args, "food")
 		},
@@ -604,7 +604,7 @@ measure); edit recipes in the app. Needs 'auth mobile-login'; deletes also need
 	list := &cobra.Command{
 		Use:     "list",
 		Short:   "List your recipes (mobile get_myfoods)",
-		Example: `  cronometer-pp-cli recipes list --json`,
+		Example: `  cronometer-cli recipes list --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return listMine(cmd, flags, "recipe")
 		},
@@ -624,8 +624,8 @@ measure); edit recipes in the app. Needs 'auth mobile-login'; deletes also need
 	create := &cobra.Command{
 		Use:   "create",
 		Short: "Create a recipe from ingredients (mobile get_foods + add_food)",
-		Example: `  cronometer-pp-cli recipes create --name "Chili" --ingredient 123:500 --ingredient 456:400 --cooked-weight-g 800 --serving-g 200
-  cronometer-pp-cli recipes create --name "Oats" --ingredient 123:40 --dry-run --json`,
+		Example: `  cronometer-cli recipes create --name "Chili" --ingredient 123:500 --ingredient 456:400 --cooked-weight-g 800 --serving-g 200
+  cronometer-cli recipes create --name "Oats" --ingredient 123:40 --dry-run --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			list, err := parseIngredients(ings)
 			if err != nil {
@@ -689,7 +689,7 @@ measure); edit recipes in the app. Needs 'auth mobile-login'; deletes also need
 	del := &cobra.Command{
 		Use:     "delete <recipe-id>",
 		Short:   "Delete one of your recipes (needs --yes; web deleteFood)",
-		Example: `  cronometer-pp-cli recipes delete <recipe-id> --yes`,
+		Example: `  cronometer-cli recipes delete <recipe-id> --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return deleteMine(cmd, flags, args, "recipe")
 		},

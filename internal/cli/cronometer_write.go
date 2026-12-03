@@ -166,7 +166,7 @@ func requireCreated(ids []string, what string, d cronometer.Date) error {
 	if len(ids) > 0 {
 		return nil
 	}
-	return apiErr(fmt.Errorf("%s: Cronometer answered but no new entry appeared on %s, so nothing is confirmed logged (check: cronometer-pp-cli diary day --date %s)", what, d, d))
+	return apiErr(fmt.Errorf("%s: Cronometer answered but no new entry appeared on %s, so nothing is confirmed logged (check: cronometer-cli diary day --date %s)", what, d, d))
 }
 
 // foodErr maps a getFood failure, explaining which id getFood expects.
@@ -263,9 +263,9 @@ food (default_measure_id / measure_desc in 'foods search'). So
 the food, the Food's own default measure is used; if that is only "g", it logs
 grams and warns on stderr. JSON output reports unit_source: flag, grams,
 search_default, food_default or food_default_g.`,
-		Example: `  cronometer-pp-cli diary add --date 2026-10-06 --food 24272784 --amount 1 --unit cup --meal Breakfast
-  cronometer-pp-cli diary add --date 2026-10-06 --food 450856 --amount 2 --meal Breakfast   # 2 medium bananas (236 g)
-  cronometer-pp-cli diary add --date today --food 24272784 --grams 40 --meal auto --time 12:30 --dry-run`,
+		Example: `  cronometer-cli diary add --date 2026-10-06 --food 24272784 --amount 1 --unit cup --meal Breakfast
+  cronometer-cli diary add --date 2026-10-06 --food 450856 --amount 2 --meal Breakfast   # 2 medium bananas (236 g)
+  cronometer-cli diary add --date today --food 24272784 --grams 40 --meal auto --time 12:30 --dry-run`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if food == "" {
 				return cmd.Help()
@@ -304,7 +304,7 @@ search_default, food_default or food_default_g.`,
 					unit = strconv.FormatInt(dm.ID, 10)
 				}
 				if src == unitSourceGrams {
-					fmt.Fprintf(cmd.ErrOrStderr(), "warning: food %d has no default serving other than g, so --amount %g means %g g; pass --unit (see: cronometer-pp-cli foods measures %d)\n", foodID, amount, amount, foodID)
+					fmt.Fprintf(cmd.ErrOrStderr(), "warning: food %d has no default serving other than g, so --amount %g means %g g; pass --unit (see: cronometer-cli foods measures %d)\n", foodID, amount, amount, foodID)
 				}
 			} else if grams > 0 {
 				unitSource = "grams"
@@ -346,7 +346,7 @@ search_default, food_default or food_default_g.`,
 	edit := &cobra.Command{
 		Use:     "edit <entry-id>",
 		Short:   "Change a logged serving's amount, unit, meal or time (editServing; needs --yes)",
-		Example: `  cronometer-pp-cli diary edit <entry-id> --date YYYY-MM-DD --grams 50 --yes`,
+		Example: `  cronometer-cli diary edit <entry-id> --date YYYY-MM-DD --grams 50 --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
 				return cmd.Help()
@@ -460,9 +460,9 @@ JSON output reports each entry in its real unit: "grams" for protein/carbs/fat
 and "kcal" for the calorie item, plus "totals" (macro_kcal, extra_kcal,
 total_kcal). "wire_grams" is the raw serving weight sent to Cronometer
 (the Calorie food's measure is not grams, so it can look large).`,
-		Example: `  cronometer-pp-cli diary quick-add --date 2030-07-19 --protein 20 --carbs 5 --fat 3 --total-calories 300 --meal Snacks
-  cronometer-pp-cli diary quick-add --date 2030-07-19 --calories 150 --meal Snacks
-  cronometer-pp-cli diary quick-add --date today --protein 10 --meal auto --dry-run --json`,
+		Example: `  cronometer-cli diary quick-add --date 2030-07-19 --protein 20 --carbs 5 --fat 3 --total-calories 300 --meal Snacks
+  cronometer-cli diary quick-add --date 2030-07-19 --calories 150 --meal Snacks
+  cronometer-cli diary quick-add --date today --protein 10 --meal auto --dry-run --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			d, err := parseDate(qaDate)
 			if err != nil {
@@ -686,7 +686,7 @@ func newEntryDeleteCmd(flags *rootFlags, use, kind, short string) *cobra.Command
 	cmd := &cobra.Command{
 		Use:     use + " <entry-id>...",
 		Short:   short,
-		Example: fmt.Sprintf(`  cronometer-pp-cli %s %s <id> --date 2026-10-06 --yes`, map[string]string{"serving": "diary", "biometric": "biometrics", "exercise": "exercises", "note": "notes"}[kind], use),
+		Example: fmt.Sprintf(`  cronometer-cli %s %s <id> --date 2026-10-06 --yes`, map[string]string{"serving": "diary", "biometric": "biometrics", "exercise": "exercises", "note": "notes"}[kind], use),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 {
 				return cmd.Help()
@@ -747,7 +747,7 @@ func newDiaryDayCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "day",
 		Short:   "Everything logged on one day with entry ids, plus its completion flag (getDayInfo)",
-		Example: `  cronometer-pp-cli diary day --date 2026-10-06 --json`,
+		Example: `  cronometer-cli diary day --date 2026-10-06 --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if date == "" {
 				date = "today"
@@ -784,7 +784,7 @@ func newCopyDayCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "copy-day",
 		Short:   "Copy every entry from one day onto another (copyDay; --yes if the target day has entries)",
-		Example: `  cronometer-pp-cli diary copy-day --from 2026-10-05 --to 2026-10-06`,
+		Example: `  cronometer-cli diary copy-day --from 2026-10-05 --to 2026-10-06`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if from == "" || to == "" {
 				return cmd.Help()
@@ -838,7 +838,7 @@ func newCopyMealCmd(flags *rootFlags) *cobra.Command {
 editDiaryEntries; this does the same: it reads the source day, then pastes a
 copy of each serving in the chosen group (same food, unit and grams) onto the
 target day.`,
-		Example: `  cronometer-pp-cli diary copy-meal --from 2026-10-05 --meal Lunch --to 2026-10-06`,
+		Example: `  cronometer-cli diary copy-meal --from 2026-10-05 --meal Lunch --to 2026-10-06`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if from == "" || to == "" || meal == "" {
 				return cmd.Help()
@@ -915,7 +915,7 @@ func newClearDayCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "clear",
 		Short:   "Delete every entry on a day (clearDay; needs --yes)",
-		Example: `  cronometer-pp-cli diary clear --date YYYY-MM-DD --yes`,
+		Example: `  cronometer-cli diary clear --date YYYY-MM-DD --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if date == "" {
 				return cmd.Help()
@@ -947,7 +947,7 @@ func newDayCompleteCmd(flags *rootFlags, use string, complete bool) *cobra.Comma
 	cmd := &cobra.Command{
 		Use:     use,
 		Short:   map[bool]string{true: "Mark a day complete (setDayComplete)", false: "Mark a day incomplete (setDayComplete)"}[complete],
-		Example: "  cronometer-pp-cli diary " + use + " --date 2026-10-06",
+		Example: "  cronometer-cli diary " + use + " --date 2026-10-06",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if date == "" {
 				return cmd.Help()
@@ -988,8 +988,8 @@ func newCronoWaterCmd(flags *rootFlags) *cobra.Command {
 	add := &cobra.Command{
 		Use:   "add",
 		Short: "Log water (updateDiary with the getDrinkingWater food)",
-		Example: `  cronometer-pp-cli water add --date today --amount 500 --unit mL
-  cronometer-pp-cli water add --date today --amount 1 --unit cup`,
+		Example: `  cronometer-cli water add --date today --amount 500 --unit mL
+  cronometer-cli water add --date today --amount 1 --unit cup`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if date == "" {
 				return cmd.Help()
@@ -1039,7 +1039,7 @@ func newCronoWaterCmd(flags *rootFlags) *cobra.Command {
 	show := &cobra.Command{
 		Use:     "show",
 		Short:   "Water servings and total on a day",
-		Example: `  cronometer-pp-cli water show --date today`,
+		Example: `  cronometer-cli water show --date today`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if sDate == "" {
 				sDate = "today"
@@ -1080,7 +1080,7 @@ func newCronoWaterCmd(flags *rootFlags) *cobra.Command {
 	annotateRead(show)
 
 	remove := newEntryDeleteCmd(flags, "remove", "serving", "Remove water servings by id (removeServing; needs --yes)")
-	remove.Example = "  cronometer-pp-cli water remove <id> --date 2026-10-06 --yes"
+	remove.Example = "  cronometer-cli water remove <id> --date 2026-10-06 --yes"
 	cmd.AddCommand(add, show, remove)
 	return cmd
 }
@@ -1093,8 +1093,8 @@ func addBiometricWriteCmds(flags *rootFlags, parent *cobra.Command) {
 	add := &cobra.Command{
 		Use:   "add",
 		Short: "Log a biometric (addBiometric)",
-		Example: `  cronometer-pp-cli biometrics add --date today --metric weight --value 180 --unit lbs
-  cronometer-pp-cli biometrics add --date today --metric "body fat" --value 18.5`,
+		Example: `  cronometer-cli biometrics add --date today --metric weight --value 180 --unit lbs
+  cronometer-cli biometrics add --date today --metric "body fat" --value 18.5`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if metric == "" || !cmd.Flags().Changed("value") {
 				return cmd.Help()
@@ -1150,7 +1150,7 @@ func addBiometricWriteCmds(flags *rootFlags, parent *cobra.Command) {
 	edit := &cobra.Command{
 		Use:     "edit <entry-id>",
 		Short:   "Change a biometric's value (editBiometric; needs --yes)",
-		Example: `  cronometer-pp-cli biometrics edit <entry-id> --date YYYY-MM-DD --value 179.5 --yes`,
+		Example: `  cronometer-cli biometrics edit <entry-id> --date YYYY-MM-DD --value 179.5 --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 || !cmd.Flags().Changed("value") {
 				return cmd.Help()
@@ -1164,7 +1164,7 @@ func addBiometricWriteCmds(flags *rootFlags, parent *cobra.Command) {
 	metrics := &cobra.Command{
 		Use:     "metrics",
 		Short:   "Biometric types and their unit ids (getMetrics)",
-		Example: `  cronometer-pp-cli biometrics metrics --json`,
+		Example: `  cronometer-cli biometrics metrics --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if dryRunOK(flags) {
 				return writeDryRun(cmd.OutOrStdout(), flags, "getMetrics")
@@ -1262,7 +1262,7 @@ func addExerciseWriteCmds(flags *rootFlags, parent *cobra.Command) {
 	add := &cobra.Command{
 		Use:     "add",
 		Short:   "Log a custom exercise with minutes and calories burned (addExercise)",
-		Example: `  cronometer-pp-cli exercises add --date today --minutes 30 --calories 250 --name "Evening walk"`,
+		Example: `  cronometer-cli exercises add --date today --minutes 30 --calories 250 --name "Evening walk"`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if !cmd.Flags().Changed("minutes") || !cmd.Flags().Changed("calories") {
 				return cmd.Help()
@@ -1292,7 +1292,7 @@ func addExerciseWriteCmds(flags *rootFlags, parent *cobra.Command) {
 	edit := &cobra.Command{
 		Use:     "edit <entry-id>",
 		Short:   "Change an exercise's minutes, calories or name (editExercise; needs --yes)",
-		Example: `  cronometer-pp-cli exercises edit <entry-id> --date YYYY-MM-DD --minutes 45 --yes`,
+		Example: `  cronometer-cli exercises edit <entry-id> --date YYYY-MM-DD --minutes 45 --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
 				return cmd.Help()
@@ -1327,7 +1327,7 @@ func addNoteWriteCmds(flags *rootFlags, parent *cobra.Command) {
 	add := &cobra.Command{
 		Use:     "add",
 		Short:   "Add a diary note (addNote)",
-		Example: `  cronometer-pp-cli notes add --date today --text "Felt great"`,
+		Example: `  cronometer-cli notes add --date today --text "Felt great"`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if text == "" {
 				return cmd.Help()
@@ -1353,7 +1353,7 @@ func addNoteWriteCmds(flags *rootFlags, parent *cobra.Command) {
 	edit := &cobra.Command{
 		Use:     "edit <entry-id>",
 		Short:   "Replace a note's text (editNote; needs --yes)",
-		Example: `  cronometer-pp-cli notes edit <id> --date 2026-10-06 --text "Updated" --yes`,
+		Example: `  cronometer-cli notes edit <id> --date 2026-10-06 --text "Updated" --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 || eText == "" {
 				return cmd.Help()
@@ -1381,9 +1381,9 @@ Completed: pass both --start and --end (end must be after start).
 
 Timestamps: RFC3339, "YYYY-MM-DD HH:MM", or "YYYY-MM-DDTHH:MM" (CRONOMETER_ACCOUNT_TZ or local
 when no zone is given). Prefer throwaway 2030-* dates when testing.`,
-		Example: `  cronometer-pp-cli fasts add --start "2030-06-15 20:00" --goal-hours 16 --name "16:8 test"
-  cronometer-pp-cli fasts add --start "2030-06-15T20:00:00Z" --end "2030-06-16T12:00:00Z"
-  cronometer-pp-cli fasts add --start "2030-06-15 20:00" --dry-run`,
+		Example: `  cronometer-cli fasts add --start "2030-06-15 20:00" --goal-hours 16 --name "16:8 test"
+  cronometer-cli fasts add --start "2030-06-15T20:00:00Z" --end "2030-06-16T12:00:00Z"
+  cronometer-cli fasts add --start "2030-06-15 20:00" --dry-run`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if start == "" {
 				return usageErr(fmt.Errorf("--start is required (RFC3339 or YYYY-MM-DD HH:MM)"))
@@ -1456,8 +1456,8 @@ when no zone is given). Prefer throwaway 2030-* dates when testing.`,
 	edit := &cobra.Command{
 		Use:   "edit <fast-id>",
 		Short: "Change a fast's times, goal, or name (editFast; needs --yes)",
-		Example: `  cronometer-pp-cli fasts edit 46088442 --end "2030-06-16 12:00" --yes
-  cronometer-pp-cli fasts edit 46088442 --name "Morning fast" --yes`,
+		Example: `  cronometer-cli fasts edit 46088442 --end "2030-06-16 12:00" --yes
+  cronometer-cli fasts edit 46088442 --name "Morning fast" --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
 				return cmd.Help()
@@ -1546,7 +1546,7 @@ when no zone is given). Prefer throwaway 2030-* dates when testing.`,
 	del := &cobra.Command{
 		Use:     "delete <fast-id>",
 		Short:   "Delete a fast (deleteFast; needs --yes)",
-		Example: `  cronometer-pp-cli fasts delete <fast-id> --yes  # id from fasts list`,
+		Example: `  cronometer-cli fasts delete <fast-id> --yes  # id from fasts list`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
 				return cmd.Help()
@@ -1610,7 +1610,7 @@ func addRepeatWriteCmds(flags *rootFlags, parent *cobra.Command) {
 		Short: "Create a repeat item that auto-logs a food on chosen weekdays (addRepeatItem; needs --yes)",
 		Long: `Repeat items are bulk writes: Cronometer adds the food to every matching
 weekday from now on, so this needs --yes. Weekdays: sun,mon,tue,wed,thu,fri,sat.`,
-		Example: `  cronometer-pp-cli repeat-items add --food 24272784 --amount 1 --unit cup --days mon,wed,fri --meal Breakfast --yes`,
+		Example: `  cronometer-cli repeat-items add --food 24272784 --amount 1 --unit cup --days mon,wed,fri --meal Breakfast --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if food == "" || days == "" {
 				return cmd.Help()
@@ -1662,7 +1662,7 @@ weekday from now on, so this needs --yes. Weekdays: sun,mon,tue,wed,thu,fri,sat.
 	del := &cobra.Command{
 		Use:     "delete <repeat-item-id>",
 		Short:   "Delete a repeat item (deleteRepeatItem; needs --yes)",
-		Example: `  cronometer-pp-cli repeat-items delete <repeat-item-id> --yes  # id from repeat-items`,
+		Example: `  cronometer-cli repeat-items delete <repeat-item-id> --yes  # id from repeat-items`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
 				return cmd.Help()
@@ -1716,7 +1716,7 @@ func addFoodWriteCmds(flags *rootFlags, parent *cobra.Command) {
 	mine := &cobra.Command{
 		Use:     "mine",
 		Short:   "Your custom foods and recipes (findMyFoods)",
-		Example: `  cronometer-pp-cli foods mine --json`,
+		Example: `  cronometer-cli foods mine --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if dryRunOK(flags) {
 				return writeDryRun(cmd.OutOrStdout(), flags, "findMyFoods")
@@ -1740,7 +1740,7 @@ func addFoodWriteCmds(flags *rootFlags, parent *cobra.Command) {
 number since v0.4.4) or food_id from 'foods mine'. A measure id (including
 'foods search' default_measure_id, which v0.4.3 and earlier mislabeled
 food_id) is not a food id and exits 3 with a hint.`,
-		Example: `  cronometer-pp-cli foods measures 24272784`,
+		Example: `  cronometer-cli foods measures 24272784`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
 				return cmd.Help()
@@ -1773,7 +1773,7 @@ food_id) is not a food id and exits 3 with a hint.`,
 		Short: "Delete one of your custom foods or recipes (deleteFood; needs --yes)",
 		Long: `Only ids listed by 'foods mine' are accepted, so a database food can't be
 targeted by mistake. Diary entries that used the food are not removed.`,
-		Example: `  cronometer-pp-cli foods delete <food-id> --yes  # id from foods mine`,
+		Example: `  cronometer-cli foods delete <food-id> --yes  # id from foods mine`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
 				return cmd.Help()
@@ -1819,7 +1819,7 @@ func addTargetWriteCmds(flags *rootFlags, parent *cobra.Command) {
 	day := &cobra.Command{
 		Use:     "day",
 		Short:   "Macro targets in force on a day, incl. the default template (getDaysTargetTemplate)",
-		Example: `  cronometer-pp-cli targets day --date today --json`,
+		Example: `  cronometer-cli targets day --date today --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if date == "" {
 				date = "today"
@@ -1861,7 +1861,7 @@ func addTargetWriteCmds(flags *rootFlags, parent *cobra.Command) {
 the web app's macro editor saves (setUserPreference). Account-wide. The split is
 used when the macro mode (macroIndex) is "ratios"; this command does not change
 the mode. Values must add up to 100.`,
-		Example: `  cronometer-pp-cli targets set-ratio --protein 30 --carbs 40 --fat 30 --yes`,
+		Example: `  cronometer-cli targets set-ratio --protein 30 --carbs 40 --fat 30 --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if !cmd.Flags().Changed("protein") || !cmd.Flags().Changed("carbs") || !cmd.Flags().Changed("fat") {
 				return cmd.Help()
@@ -1915,7 +1915,7 @@ the mode. Values must add up to 100.`,
 		Long: `Reads the template (getMacroTargetTemplate), changes only the fields you pass,
 and sends the whole object back. Template 0 is the default ("Default Macronutrient
 Targets"). Account-wide: affects every day that uses the template.`,
-		Example: `  cronometer-pp-cli targets set-template <template-id> --protein 185 --yes  # id from targets templates`,
+		Example: `  cronometer-cli targets set-template <template-id> --protein 185 --yes  # id from targets templates`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
 				return cmd.Help()
@@ -1981,8 +1981,8 @@ app's macro target editor saves when targets are in fixed-amount mode
 (macroIndex 0). Like the web app, the max is set to the same value unless you
 pass --protein-max / --fat-max. Carbs are not supported: the web app derives the
 net/total carb pair from your fiber target client-side.`,
-		Example: `  cronometer-pp-cli targets set-fixed --protein 150 --yes
-  cronometer-pp-cli targets set-fixed --protein 150 --protein-max 170 --fat 60 --fat-max 70 --yes`,
+		Example: `  cronometer-cli targets set-fixed --protein 150 --yes
+  cronometer-cli targets set-fixed --protein 150 --protein-max 170 --fat 60 --fat-max 70 --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			fl := cmd.Flags()
 			want := map[string]string{}

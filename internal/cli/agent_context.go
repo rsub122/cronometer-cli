@@ -140,7 +140,7 @@ func buildAgentContext(rootCmd *cobra.Command) agentContext {
 	return agentContext{
 		SchemaVersion: agentContextSchemaVersion,
 		CLI: agentContextCLI{
-			Name:        "cronometer-pp-cli",
+			Name:        "cronometer-cli",
 			Description: "Read your Cronometer diary, nutrients, targets, biometrics, exercises, notes, and fasting history from the terminal",
 			Version:     rootCmd.Version,
 		},

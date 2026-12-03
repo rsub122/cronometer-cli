@@ -23,14 +23,14 @@ func init() {
 cronometer.com web app itself calls: the form login, the GWT-RPC service
 (/cronometer/app), the CSV export route (/export), and the REST food search.
 
-Start with:  CRONOMETER_USERNAME=... CRONOMETER_PASSWORD=... cronometer-pp-cli auth login
-Then e.g.:   cronometer-pp-cli diary --days 7
-             cronometer-pp-cli nutrition remaining
-             cronometer-pp-cli nutrition daily --days 30 --json
-             cronometer-pp-cli export all --start 2026-01-01 --end 2026-12-31 -o ./export
+Start with:  CRONOMETER_USERNAME=... CRONOMETER_PASSWORD=... cronometer-cli auth login
+Then e.g.:   cronometer-cli diary --days 7
+             cronometer-cli nutrition remaining
+             cronometer-cli nutrition daily --days 30 --json
+             cronometer-cli export all --start 2026-01-01 --end 2026-12-31 -o ./export
 
 Add --agent to any command for JSON output + non-interactive mode.
-'cronometer-pp-cli gwt check' verifies the live web-app build without logging in.`
+'cronometer-cli gwt check' verifies the live web-app build without logging in.`
 		for _, c := range []*cobra.Command{
 			newCronoExportCmd(flags),
 			withWrites(newCronoDiaryCmd(flags), flags, addDiaryWriteCmds),
@@ -147,9 +147,9 @@ func newCronoExportCmd(flags *rootFlags) *cobra.Command {
 'all' writes every kind into the --output directory as <kind>_<start>_<end>.<ext>
 (5 exports). Each kind costs one of Cronometer's ~10 exports a day; the CLI
 counts them across processes and refuses at the limit (see 'export budget').`,
-		Example: `  cronometer-pp-cli export servings --days 7 > servings.csv
-  cronometer-pp-cli export daily-summary --start 2026-01-01 --end 2026-06-30 --format json
-  cronometer-pp-cli export all --start 2026-01-01 --end 2026-12-31 --output ./cronometer-2026`,
+		Example: `  cronometer-cli export servings --days 7 > servings.csv
+  cronometer-cli export daily-summary --start 2026-01-01 --end 2026-06-30 --format json
+  cronometer-cli export all --start 2026-01-01 --end 2026-12-31 --output ./cronometer-2026`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 {
@@ -245,9 +245,9 @@ counts them across processes and refuses at the limit (see 'export budget').`,
 
 func newCronoDiaryCmd(flags *rootFlags) *cobra.Command {
 	var group, contains string
-	cmd := newExportListCmd(flags, &cobra.Command{Use: "diary", Short: "Food diary entries (servings): day, group, food, amount, category (Cronometer's export has no per-food nutrients since July 2026)", Example: `  cronometer-pp-cli diary
-  cronometer-pp-cli diary --date yesterday --group Breakfast
-  cronometer-pp-cli diary --days 30 --json --select day,food_name,energy_kcal,protein_g`}, "servings", servingsDefaults,
+	cmd := newExportListCmd(flags, &cobra.Command{Use: "diary", Short: "Food diary entries (servings): day, group, food, amount, category (Cronometer's export has no per-food nutrients since July 2026)", Example: `  cronometer-cli diary
+  cronometer-cli diary --date yesterday --group Breakfast
+  cronometer-cli diary --days 30 --json --select day,food_name,energy_kcal,protein_g`}, "servings", servingsDefaults,
 		func(*cobra.Command) func(map[string]any) bool {
 			g, q := strings.ToLower(group), strings.ToLower(contains)
 			return func(row map[string]any) bool {
@@ -292,10 +292,10 @@ It then checks each day's rebuilt kcal (all foods) against the day totals
 daily-summary export) and prints the result on stderr; --no-verify skips that.
 Rebuilt food names are getFood's English names, which can differ slightly from
 the export's names.`,
-		Example: `  cronometer-pp-cli diary find-food chicken --days 30
-  cronometer-pp-cli diary find-food yogurt --start 2026-01-01 --end 2026-03-31 --json
-  cronometer-pp-cli diary find-food --days 90 --limit 20
-  cronometer-pp-cli diary find-food banana --days 14 --rebuild-nutrients --json`,
+		Example: `  cronometer-cli diary find-food chicken --days 30
+  cronometer-cli diary find-food yogurt --start 2026-01-01 --end 2026-03-31 --json
+  cronometer-cli diary find-food --days 90 --limit 20
+  cronometer-cli diary find-food banana --days 14 --rebuild-nutrients --json`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			q := ""
@@ -458,8 +458,8 @@ func newCronoVsTargetsCmd(flags *rootFlags) *cobra.Command {
 the daily-summary export) with the effective macro target for each day.
 Prefers GWT getDailyMacroTargetTemplate; when that returns null (common for
 fixed/default targets), falls back to getDaysTargetTemplate. Max 31 days.`,
-		Example: `  cronometer-pp-cli nutrition vs-targets
-  cronometer-pp-cli nutrition vs-targets --days 7 --json`,
+		Example: `  cronometer-cli nutrition vs-targets
+  cronometer-cli nutrition vs-targets --days 7 --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			r, err := df.resolveAccount()
 			if err != nil {
@@ -557,9 +557,9 @@ day's remaining macros; vs-targets covers ranges and also falls back to
 getDaysTargetTemplate when no scheduled template is assigned.
 
 Relative --date values (today/yesterday) honor CRONOMETER_ACCOUNT_TZ.`,
-		Example: `  cronometer-pp-cli nutrition remaining
-  cronometer-pp-cli nutrition remaining --date yesterday --json
-  CRONOMETER_ACCOUNT_TZ=America/New_York cronometer-pp-cli nutrition remaining`,
+		Example: `  cronometer-cli nutrition remaining
+  cronometer-cli nutrition remaining --date yesterday --json
+  CRONOMETER_ACCOUNT_TZ=America/New_York cronometer-cli nutrition remaining`,
 		Annotations: map[string]string{"pp:data-source": "live"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if date == "" {
@@ -724,8 +724,8 @@ func newCronoNutritionTotalsCmd(flags *rootFlags) *cobra.Command {
 logged day (days = days with food logged). Ranges of 90 days or less use
 getTotalNutrients (0 exports); longer ranges or --source export use the
 daily-summary export.`,
-		Example: `  cronometer-pp-cli nutrition totals --days 7
-  cronometer-pp-cli nutrition totals --start 2026-09-01 --end 2026-09-30 --json --select nutrient,avg_per_day`,
+		Example: `  cronometer-cli nutrition totals --days 7
+  cronometer-cli nutrition totals --start 2026-09-01 --end 2026-09-30 --json --select nutrient,avg_per_day`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			r, err := df.resolveAccount()
 			if err != nil {
@@ -786,11 +786,11 @@ func round2(f float64) float64 {
 }
 
 func newCronoExercisesCmd(flags *rootFlags) *cobra.Command {
-	return newExportListCmd(flags, &cobra.Command{Use: "exercises", Short: "Logged exercises (minutes, calories burned)", Example: `  cronometer-pp-cli exercises --days 14`}, "exercises", exerciseDefaults, nil)
+	return newExportListCmd(flags, &cobra.Command{Use: "exercises", Short: "Logged exercises (minutes, calories burned)", Example: `  cronometer-cli exercises --days 14`}, "exercises", exerciseDefaults, nil)
 }
 
 func newCronoNotesCmd(flags *rootFlags) *cobra.Command {
-	return newExportListCmd(flags, &cobra.Command{Use: "notes", Short: "Diary notes", Example: `  cronometer-pp-cli notes --days 30`}, "notes", notesDefaults, nil)
+	return newExportListCmd(flags, &cobra.Command{Use: "notes", Short: "Diary notes", Example: `  cronometer-cli notes --days 30`}, "notes", notesDefaults, nil)
 }
 
 func newCronoBiometricsCmd(flags *rootFlags) *cobra.Command {
@@ -800,7 +800,7 @@ func newCronoBiometricsCmd(flags *rootFlags) *cobra.Command {
 		Short: "Biometrics (weight, body fat, blood pressure, glucose, ...) from export or the recent-entries RPC",
 		RunE:  parentNoSubcommandRunE(flags),
 	}
-	list := newExportListCmd(flags, &cobra.Command{Use: "list", Short: "Biometric entries for a date range (from the biometrics export)", Example: `  cronometer-pp-cli biometrics list --days 90 --metric Weight`}, "biometrics", biometricDefaults,
+	list := newExportListCmd(flags, &cobra.Command{Use: "list", Short: "Biometric entries for a date range (from the biometrics export)", Example: `  cronometer-cli biometrics list --days 90 --metric Weight`}, "biometrics", biometricDefaults,
 		func(*cobra.Command) func(map[string]any) bool {
 			m := strings.ToLower(metric)
 			return func(row map[string]any) bool {
@@ -810,8 +810,8 @@ func newCronoBiometricsCmd(flags *rootFlags) *cobra.Command {
 	list.Flags().StringVar(&metric, "metric", "", "Only metrics whose name contains this text (e.g. Weight)")
 	var noNames bool
 	recent := newGWTReadCmd(flags, "recent", "Most recent entry per manually logged biometric (GWT getRecentBiometrics)", "getRecentBiometrics",
-		`  cronometer-pp-cli biometrics recent
-  cronometer-pp-cli biometrics recent --no-names`, func(s *cronoSession, r *cronometer.Response) any {
+		`  cronometer-cli biometrics recent
+  cronometer-cli biometrics recent --no-names`, func(s *cronoSession, r *cronometer.Response) any {
 			list, err := cronometer.ParseRecentBiometrics(r)
 			if err != nil {
 				return map[string]any{"parse_error": err.Error(), "hint": "re-run with --raw and report the output"}

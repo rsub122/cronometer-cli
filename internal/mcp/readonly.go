@@ -9,7 +9,7 @@ import (
 	"github.com/mark3labs/mcp-go/server"
 )
 
-// Read-only mode (v0.4.7): `cronometer-pp-mcp --read-only` (or
+// Read-only mode (v0.4.7): `cronometer-mcp --read-only` (or
 // CRONOMETER_READ_ONLY=1) serves only tools annotated readOnlyHint=true.
 // Three layers:
 //  1. ApplyReadOnly deletes every other tool after registration, so
@@ -45,7 +45,7 @@ func ApplyReadOnly(s *server.MCPServer) (kept, removed []string) {
 		return func(ctx context.Context, req mcplib.CallToolRequest) (*mcplib.CallToolResult, error) {
 			st := s.GetTool(req.Params.Name)
 			if st == nil || !IsReadOnlyTool(st.Tool) {
-				return mcplib.NewToolResultError(fmt.Sprintf("read-only mode: tool %q is not a read tool and is disabled (restart cronometer-pp-mcp without --read-only to allow writes)", req.Params.Name)), nil
+				return mcplib.NewToolResultError(fmt.Sprintf("read-only mode: tool %q is not a read tool and is disabled (restart cronometer-mcp without --read-only to allow writes)", req.Params.Name)), nil
 			}
 			return next(ctx, req)
 		}

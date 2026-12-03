@@ -45,7 +45,7 @@ func legacyProfileStorePath() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("resolving home dir: %w", err)
 	}
-	dir := filepath.Join(home, ".cronometer-pp-cli")
+	dir := filepath.Join(home, ".cronometer-cli")
 	return filepath.Join(dir, "profiles.json"), nil
 }
 
@@ -201,8 +201,8 @@ entry is replaced.
 To avoid creating empty profiles, at least one non-default flag must be
 present (other than --profile, --config, and --home, which are never
 captured: they control profile/config resolution and would never apply).`,
-		Example: `  cronometer-pp-cli profile save my-defaults --json --compact
-  cronometer-pp-cli profile save tonight-defaults --region US`,
+		Example: `  cronometer-cli profile save my-defaults --json --compact
+  cronometer-cli profile save tonight-defaults --region US`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			name := args[0]
@@ -257,8 +257,8 @@ func newProfileUseCmd(flags *rootFlags) *cobra.Command {
 	return &cobra.Command{
 		Use:   "use <name>",
 		Short: "Print the flag values a profile will apply (does not execute anything)",
-		Example: `  cronometer-pp-cli profile use my-defaults
-  cronometer-pp-cli profile use tonight-defaults --json`,
+		Example: `  cronometer-cli profile use my-defaults
+  cronometer-cli profile use tonight-defaults --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			p, err := GetProfile(args[0])
@@ -295,8 +295,8 @@ func newProfileListCmd(flags *rootFlags) *cobra.Command {
 		Annotations: map[string]string{
 			"mcp:read-only": "true",
 		},
-		Example: `  cronometer-pp-cli profile list
-  cronometer-pp-cli profile list --json`,
+		Example: `  cronometer-cli profile list
+  cronometer-cli profile list --json`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if dryRunOK(flags) {
 				return writeDryRun(cmd.OutOrStdout(), flags, "profile list")
@@ -340,8 +340,8 @@ func newProfileShowCmd(flags *rootFlags) *cobra.Command {
 		Annotations: map[string]string{
 			"mcp:read-only": "true",
 		},
-		Example: `  cronometer-pp-cli profile show my-defaults
-  cronometer-pp-cli profile show tonight-defaults --json`,
+		Example: `  cronometer-cli profile show my-defaults
+  cronometer-cli profile show tonight-defaults --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			p, err := GetProfile(args[0])
@@ -360,8 +360,8 @@ func newProfileDeleteCmd(flags *rootFlags) *cobra.Command {
 	return &cobra.Command{
 		Use:   "delete <name>",
 		Short: "Remove a profile",
-		Example: `  cronometer-pp-cli profile delete my-defaults --yes
-  cronometer-pp-cli profile delete old-profile --yes --json`,
+		Example: `  cronometer-cli profile delete my-defaults --yes
+  cronometer-cli profile delete old-profile --yes --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			name := args[0]

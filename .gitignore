@@ -1,6 +1,10 @@
 # Root-anchored so cmd/<binary>/ source stays tracked.
+/cronometer-cli
+/cronometer-cli.exe
 /cronometer-pp-cli
 /cronometer-pp-cli.exe
+/cronometer-mcp
+/cronometer-mcp.exe
 /cronometer-pp-mcp
 /cronometer-pp-mcp.exe
 /bin/

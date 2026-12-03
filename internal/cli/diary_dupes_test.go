@@ -27,7 +27,7 @@ func TestFindDupesSameFood(t *testing.T) {
 	if f.KcalEach == nil || *f.KcalEach != 105 || *f.KcalExtra != 105 {
 		t.Fatalf("kcal each/extra = %v/%v", f.KcalEach, f.KcalExtra)
 	}
-	if h := f.deleteHint(); h != "cronometer-pp-cli diary delete A2 --date 2030-08-14 --yes" {
+	if h := f.deleteHint(); h != "cronometer-cli diary delete A2 --date 2030-08-14 --yes" {
 		t.Fatalf("hint %q", h)
 	}
 }
@@ -74,7 +74,7 @@ func TestFindDupesExercises(t *testing.T) {
 	if len(got) != 2 {
 		t.Fatalf("want same_exercise + same_calories, got %+v", got)
 	}
-	if got[0].Match != "same_exercise" || got[0].Count != 2 || got[0].deleteHint() != "cronometer-pp-cli exercises delete E2 --date 2030-08-14 --yes" {
+	if got[0].Match != "same_exercise" || got[0].Count != 2 || got[0].deleteHint() != "cronometer-cli exercises delete E2 --date 2030-08-14 --yes" {
 		t.Fatalf("exercise finding %+v (%s)", got[0], got[0].deleteHint())
 	}
 	if got[1].Match != "same_calories" || got[1].Count != 3 || got[1].Kind != "exercise" {
@@ -140,7 +140,7 @@ func TestDiaryDupesCLIAgainstFake(t *testing.T) {
 	if f0["match"] != "same_food" || f0["name"] != "Banana, Fresh" || f0["count"].(float64) != 2 {
 		t.Fatalf("finding: %v", f0)
 	}
-	if f0["delete_hint"] != "cronometer-pp-cli diary delete FAKEA2 --date 2030-08-14 --yes" {
+	if f0["delete_hint"] != "cronometer-cli diary delete FAKEA2 --date 2030-08-14 --yes" {
 		t.Fatalf("hint: %v", f0["delete_hint"])
 	}
 	e0 := f0["entries"].([]any)[0].(map[string]any)
@@ -182,7 +182,7 @@ func TestFindDupesExerciseOtherName(t *testing.T) {
 	if f.Match != "same_exercise_other_name" || f.Count != 2 || f.Name != "Walk | Other" || strings.Join(f.IDs, ",") != "X1,X2" {
 		t.Fatalf("finding %+v", f)
 	}
-	if h := f.deleteHint(); h != "cronometer-pp-cli exercises delete X2 --date 2030-08-14 --yes" {
+	if h := f.deleteHint(); h != "cronometer-cli exercises delete X2 --date 2030-08-14 --yes" {
 		t.Fatalf("hint %q", h)
 	}
 	if v := f.view(); v["delete_hint"] == nil {
@@ -247,7 +247,7 @@ func TestDiaryDupesCLIExerciseOtherName(t *testing.T) {
 	if f0["match"] != "same_exercise_other_name" || f0["name"] != "Walk | Other" || f0["entry_kind"] != "exercise" {
 		t.Fatalf("finding: %v", f0)
 	}
-	if f0["delete_hint"] != "cronometer-pp-cli exercises delete FAKEX2 --date 2030-08-14 --yes" {
+	if f0["delete_hint"] != "cronometer-cli exercises delete FAKEX2 --date 2030-08-14 --yes" {
 		t.Fatalf("hint: %v", f0["delete_hint"])
 	}
 	if len(f.Writes) != 0 {
@@ -255,7 +255,7 @@ func TestDiaryDupesCLIExerciseOtherName(t *testing.T) {
 	}
 }
 
-// v0.4.7: CRONOMETER_READ_ONLY=1 (set by cronometer-pp-mcp --read-only for
+// v0.4.7: CRONOMETER_READ_ONLY=1 (set by cronometer-mcp --read-only for
 // the CLI processes it spawns) refuses writes; reads still work.
 func TestReadOnlyEnvRefusesCLIWrites(t *testing.T) {
 	f := setupFake(t)

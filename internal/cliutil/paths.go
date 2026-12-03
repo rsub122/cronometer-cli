@@ -16,8 +16,22 @@ import (
 	"time"
 )
 
+// appName is the directory name under XDG config/data/state/cache
+// (~/.config/cronometer-pp-cli, and the same suffix under share/state/cache).
+// This stays on the historical name so existing sessions, export ledgers,
+// and the local store are found in place. Do not rename it, and do not move
+// those files.
 const appName = "cronometer-pp-cli"
 const envPrefix = "CRONOMETER"
+
+// User-facing command names. The primary binaries are cronometer-cli and
+// cronometer-mcp; the -pp- names remain as installable aliases.
+const (
+	CommandName          = "cronometer-cli"
+	LegacyCommandName    = "cronometer-pp-cli"
+	MCPCommandName       = "cronometer-mcp"
+	LegacyMCPCommandName = "cronometer-pp-mcp"
+)
 
 type PathKind int
 

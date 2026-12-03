@@ -41,7 +41,7 @@ func TestAggregateRecentFoodsUsualServingAndSort(t *testing.T) {
 	if b.Meal != "Breakfast" || b.DiaryGroup != 1 {
 		t.Fatalf("banana usual meal: %+v", b)
 	}
-	if b.DiaryAdd != "cronometer-pp-cli diary add --date today --food 1 --unit 41 --amount 1 --meal Breakfast" {
+	if b.DiaryAdd != "cronometer-cli diary add --date today --food 1 --unit 41 --amount 1 --meal Breakfast" {
 		t.Fatalf("diary add hint: %q", b.DiaryAdd)
 	}
 	if rec[2].Amount == nil || *rec[2].Amount != 0.5 {

@@ -81,13 +81,13 @@ func mapCronoErr(err error) error {
 	case errors.As(err, &rl):
 		return rateLimitErr(err)
 	case errors.Is(err, cronometer.ErrNoSession):
-		return authErr(fmt.Errorf("%w; run: %s=... %s=... cronometer-pp-cli auth login", err, envUsername, envPassword))
+		return authErr(fmt.Errorf("%w; run: %s=... %s=... cronometer-cli auth login", err, envUsername, envPassword))
 	case errors.Is(err, cronometer.ErrNotLoggedIn):
-		return authErr(fmt.Errorf("%w; run cronometer-pp-cli auth login again", err))
+		return authErr(fmt.Errorf("%w; run cronometer-cli auth login again", err))
 	case errors.As(err, &le):
 		return authErr(err)
 	case errors.Is(err, cronometer.ErrIncompatible):
-		return apiErr(fmt.Errorf("%w; run cronometer-pp-cli gwt check, then auth login to re-pin the build", err))
+		return apiErr(fmt.Errorf("%w; run cronometer-cli gwt check, then auth login to re-pin the build", err))
 	case errors.As(err, new(*cronometer.UnavailableError)):
 		return apiErr(fmt.Errorf("%w. Your saved session was left as it is (no re-login needed); try again in a few minutes. Reads are retried once automatically; writes never are, so after a failed write check the day (diary day) before repeating it", err))
 	case errors.Is(err, context.DeadlineExceeded):

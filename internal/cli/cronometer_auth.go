@@ -91,7 +91,7 @@ func mobileAuthStatus(cmd *cobra.Command, flags *rootFlags, offline bool) (*auth
 	out := &authMobileStatus{SessionFile: sp}
 	ms, err := cronometer.LoadMobileSession(sp)
 	if errors.Is(err, cronometer.ErrNoSession) {
-		out.Next = "optional: cronometer-pp-cli auth mobile-login (needed only for custom foods/recipes)"
+		out.Next = "optional: cronometer-cli auth mobile-login (needed only for custom foods/recipes)"
 		return out, nil
 	}
 	if err != nil {
@@ -121,7 +121,7 @@ func mobileAuthStatus(cmd *cobra.Command, flags *rootFlags, offline bool) (*auth
 		out.VerifyError = verr.Error()
 		var le *cronometer.MobileLoginError
 		if errors.As(verr, &le) && le.Kind == "session" {
-			out.Dead, out.Next = true, "cronometer-pp-cli auth mobile-login"
+			out.Dead, out.Next = true, "cronometer-cli auth mobile-login"
 		}
 		return out, nil
 	}
@@ -137,8 +137,8 @@ func newCronoAuthLoginCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "login",
 		Short: "Sign in with CRONOMETER_USERNAME / CRONOMETER_PASSWORD and save a session",
-		Example: `  CRONOMETER_USERNAME=you@example.com CRONOMETER_PASSWORD=... cronometer-pp-cli auth login
-  printf '%s' "$PW" | CRONOMETER_USERNAME=you@example.com cronometer-pp-cli auth login --password-stdin`,
+		Example: `  CRONOMETER_USERNAME=you@example.com CRONOMETER_PASSWORD=... cronometer-cli auth login
+  printf '%s' "$PW" | CRONOMETER_USERNAME=you@example.com cronometer-cli auth login --password-stdin`,
 		Annotations: map[string]string{"mcp:hidden": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if dryRunOK(flags) {
@@ -228,9 +228,9 @@ exits 4 when ANY saved session is dead, if a script must catch that.
 --select only lists fields that are present: verify_error, hint, idle_warning
 and mobile.* are omitted when empty, so selecting them on a healthy session
 prints a "matched no fields" warning.`,
-		Example: `  cronometer-pp-cli auth status
-  cronometer-pp-cli auth status --json --select verified,mobile.verified,mobile.dead
-  cronometer-pp-cli auth status --offline --json`,
+		Example: `  cronometer-cli auth status
+  cronometer-cli auth status --json --select verified,mobile.verified,mobile.dead
+  cronometer-cli auth status --offline --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			path, err := cronoSessionPath()
 			if err != nil {
@@ -239,7 +239,7 @@ prints a "matched no fields" warning.`,
 			out := authStatusOut{SessionFile: path}
 			sess, err := cronometer.LoadSession(path)
 			if errors.Is(err, cronometer.ErrNoSession) {
-				out.Hint = "run: " + envUsername + "=... " + envPassword + "=... cronometer-pp-cli auth login"
+				out.Hint = "run: " + envUsername + "=... " + envPassword + "=... cronometer-cli auth login"
 				if !noMobile {
 					if mst, merr := mobileAuthStatus(cmd, flags, offline); merr == nil {
 						out.Mobile = mst
@@ -298,7 +298,7 @@ prints a "matched no fields" warning.`,
 				}
 				out.Mobile = mst
 				if mst.Dead {
-					fmt.Fprintln(cmd.ErrOrStderr(), "warning: the saved MOBILE session is dead (custom foods/recipes will fail with exit 4); log in again with: cronometer-pp-cli auth mobile-login")
+					fmt.Fprintln(cmd.ErrOrStderr(), "warning: the saved MOBILE session is dead (custom foods/recipes will fail with exit 4); log in again with: cronometer-cli auth mobile-login")
 				}
 			}
 			if err := emitCrono(cmd, flags, out, nil); err != nil {
@@ -306,7 +306,7 @@ prints a "matched no fields" warning.`,
 			}
 			if expired {
 				// exit 4 so scripts can tell a dead session from a live one
-				return authErr(fmt.Errorf("cronometer session expired; run cronometer-pp-cli auth login again"))
+				return authErr(fmt.Errorf("cronometer session expired; run cronometer-cli auth login again"))
 			}
 			return nil
 		},
@@ -321,7 +321,7 @@ func newCronoAuthLogoutCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "logout",
 		Short:       "End the Cronometer session and delete the saved session file",
-		Example:     `  cronometer-pp-cli auth logout`,
+		Example:     `  cronometer-cli auth logout`,
 		Annotations: map[string]string{"mcp:local-write": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			path, err := cronoSessionPath()

@@ -310,12 +310,12 @@ func makeAPIHandler(method, pathTemplate string, readOnly bool, binaryResponse b
 				return mcpToolError("authentication failed: " + msg +
 					"\nhint: check your API credentials." +
 					"\n      See API docs: https://cronometer.com" +
-					"\n      Run 'cronometer-pp-cli doctor' to check auth status."), nil
+					"\n      Run 'cronometer-cli doctor' to check auth status."), nil
 			case strings.Contains(msg, "HTTP 403"):
 				return mcpToolError("permission denied: " + msg +
 					"\nhint: this API is configured without credentials; the service may be blocking the request by rate limit, geography, bot protection, or endpoint policy." +
 					"\n      See API docs: https://cronometer.com" +
-					"\n      Run 'cronometer-pp-cli doctor' to check auth status."), nil
+					"\n      Run 'cronometer-cli doctor' to check auth status."), nil
 			case strings.Contains(msg, "HTTP 404"):
 				if method == "DELETE" {
 					return mcpToolTextWithPlatform("already deleted (no-op)", platformSession), nil
@@ -817,7 +817,7 @@ func handleContextResult(s *server.MCPServer, _ context.Context, _ mcplib.CallTo
 		"tool_count":  len(s.ListTools()),
 		"paths":       paths,
 		// tool_surface tells agents which surface a capability lives on.
-		"tool_surface": "MCP exposes typed endpoint tools plus a runtime mirror of user-facing CLI commands. Endpoint tools keep typed schemas; command-mirror tools shell out to the companion cronometer-pp-cli binary.",
+		"tool_surface": "MCP exposes typed endpoint tools plus a runtime mirror of user-facing CLI commands. Endpoint tools keep typed schemas; command-mirror tools shell out to the companion cronometer-cli binary.",
 		"resources": []map[string]any{
 			{
 				"name":        "export-raw",

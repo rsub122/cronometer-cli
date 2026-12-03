@@ -381,10 +381,10 @@ Exit codes:
   0  at least one match found
   2  no confident match - the query did not score against any indexed capability; fall back to '--help' or 'search' if this CLI has one. Machine output (--json/--csv/--plain/--quiet, or a pipe) still exits 2 and writes {"matches":[]} (or the equivalent empty table) to stdout.`,
 		SilenceUsage: true,
-		Example: `  cronometer-pp-cli which "stale tickets"
-  cronometer-pp-cli which "bottleneck"
-  cronometer-pp-cli which --limit 1 "send message"
-  cronometer-pp-cli which                                # list the full capability index`,
+		Example: `  cronometer-cli which "stale tickets"
+  cronometer-cli which "bottleneck"
+  cronometer-cli which --limit 1 "send message"
+  cronometer-cli which                                # list the full capability index`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(whichIndex) == 0 {
 				return usageErr(fmt.Errorf("this CLI has no curated capability index; run '--help' to see every command"))

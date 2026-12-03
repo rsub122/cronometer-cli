@@ -31,10 +31,10 @@ the same snake_case keys rounded to 2 decimals; unlogged days are left out.
 --water adds per-day water_logged_g (servings of the Water food, the one
 'water add' logs; 1 g = 1 mL), water_from_food_g (water_g minus logged) and
 water_logged_entries. It costs one getDayInfo call per day (at most 93 days).`,
-		Example: `  cronometer-pp-cli nutrition daily --days 7
-  cronometer-pp-cli nutrition daily --days 90 --json --select date,energy_kcal,protein_g
-  cronometer-pp-cli nutrition daily --start 2026-01-01 --end 2026-09-30 --source export --csv
-  cronometer-pp-cli nutrition daily --days 7 --water --json --select date,water_g,water_logged_g,water_from_food_g`,
+		Example: `  cronometer-cli nutrition daily --days 7
+  cronometer-cli nutrition daily --days 90 --json --select date,energy_kcal,protein_g
+  cronometer-cli nutrition daily --start 2026-01-01 --end 2026-09-30 --source export --csv
+  cronometer-cli nutrition daily --days 7 --water --json --select date,water_g,water_logged_g,water_from_food_g`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if water && rawKeys {
 				return usageErr(fmt.Errorf("--water needs snake_case keys; drop --raw-keys"))

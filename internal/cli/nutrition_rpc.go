@@ -228,8 +228,8 @@ pause for 24 h. Exports made on cronometer.com are not seen by the ledger.
 Commands that need no export: nutrition daily/totals/remaining/vs-targets
 for ranges of 90 days or less (getTotalNutrients), diary day, water show,
 targets, fasts, foods.`,
-		Example: `  cronometer-pp-cli export budget
-  cronometer-pp-cli export budget --json --select remaining,next_free_at`,
+		Example: `  cronometer-cli export budget
+  cronometer-cli export budget --json --select remaining,next_free_at`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			path, err := cronoSessionPath()

@@ -73,7 +73,13 @@ func TestMakeInstallLocalHonorsBinAndSkillDir(t *testing.T) {
 			t.Errorf("install-local recipe still hardcodes %s:\n%s", bad, recipe)
 		}
 	}
-	for _, want := range []string{`-o "$(BIN_DIR)/cronometer-pp-cli"`, `-o "$(BIN_DIR)/cronometer-pp-mcp"`, `"$(SKILL_DIR)/SKILL.md"`} {
+	for _, want := range []string{
+		`-o "$(BIN_DIR)/cronometer-cli"`,
+		`-o "$(BIN_DIR)/cronometer-pp-cli"`,
+		`-o "$(BIN_DIR)/cronometer-mcp"`,
+		`-o "$(BIN_DIR)/cronometer-pp-mcp"`,
+		`"$(SKILL_DIR)/SKILL.md"`,
+	} {
 		if !strings.Contains(recipe, want) {
 			t.Errorf("install-local recipe: missing %s", want)
 		}
@@ -100,7 +106,11 @@ func TestGoreleaserLdflagsUseModulePath(t *testing.T) {
 	if !strings.Contains(string(raw), want) {
 		t.Errorf(".goreleaser.yaml: missing %q", want)
 	}
-	if !strings.Contains(string(raw), "-X main.version={{ .Version }}") {
-		t.Errorf(".goreleaser.yaml: missing -X main.version for the MCP binary")
+	mcpWant := "-X " + string(m[1]) + "/internal/mcp/mcpapp.version={{ .Version }}"
+	if !strings.Contains(string(raw), mcpWant) {
+		t.Errorf(".goreleaser.yaml: missing %q", mcpWant)
+	}
+	if strings.Contains(string(raw), "-X main.version=") {
+		t.Errorf(".goreleaser.yaml: MCP version still stamped on main.version; it belongs on internal/mcp/mcpapp.version")
 	}
 }

@@ -9,23 +9,23 @@ metadata:
   openclaw:
     requires:
       bins:
-        - cronometer-pp-cli
+        - cronometer-cli
 ---
 
 # Cronometer CLI (unofficial)
 
 ## Prerequisites: Install the CLI
 
-This skill drives the `cronometer-pp-cli` binary. Verify it before invoking any command:
+This skill drives the `cronometer-cli` binary. Verify it before invoking any command:
 
 ```bash
-cronometer-pp-cli --version
+cronometer-cli --version
 ```
 
 If it is missing, install it (Go 1.26.11 or newer):
 
 ```bash
-go install github.com/rsub122/cronometer-cli/cmd/cronometer-pp-cli@latest
+go install github.com/rsub122/cronometer-cli/cmd/cronometer-cli@latest
 ```
 
 Prebuilt binaries are on https://github.com/rsub122/cronometer-cli/releases.
@@ -43,7 +43,7 @@ cronometer.com web app itself calls: the form login, the GWT-RPC service
 - `auth status` exits with the web session's state; a dead mobile session shows as `mobile.dead: true`. `auth keepalive` exits 4 if any saved session is dead.
 - Prefer `nutrition daily` (0 exports for ranges of 90 days or less) over `export daily-summary`. Exports are counted locally; at about 10 per 24 h export-backed commands exit 7. Check `export budget`.
 - The servings export has no per-food nutrients; `diary find-food` reports null totals unless `--rebuild-nutrients` is passed.
-- `cronometer-pp-mcp --read-only` (or `CRONOMETER_READ_ONLY=1`) serves only read tools and makes the CLI refuse writes.
+- `cronometer-mcp --read-only` (or `CRONOMETER_READ_ONLY=1`) serves only read tools and makes the CLI refuse writes.
 
 ## When Not to Use This CLI
 
@@ -169,14 +169,14 @@ so the exact original can be restored.
 ### Finding the right command
 
 ```bash
-cronometer-pp-cli which "<capability in your own words>"
+cronometer-cli which "<capability in your own words>"
 ```
 
 ## Auth Setup
 
 ```bash
-CRONOMETER_USERNAME=you@example.com CRONOMETER_PASSWORD=... cronometer-pp-cli auth login
-cronometer-pp-cli auth status
+CRONOMETER_USERNAME=you@example.com CRONOMETER_PASSWORD=... cronometer-cli auth login
+cronometer-cli auth status
 ```
 
 - The password is read only during `auth login`, used for one POST to
@@ -189,7 +189,7 @@ cronometer-pp-cli auth status
 - Optional: `export CRONOMETER_ACCOUNT_TZ=America/New_York` so `today` /
   `yesterday` and naive timestamps match the Cronometer account calendar day
   even when the host clock is UTC (shown on `auth status` as `account_tz`).
-- If calls fail after a Cronometer deploy, run `cronometer-pp-cli gwt check`;
+- If calls fail after a Cronometer deploy, run `cronometer-cli gwt check`;
   the client also re-discovers the build once automatically on
   `IncompatibleRemoteServiceException`.
 
@@ -208,7 +208,7 @@ Global format flags share one contract on promoted, novel, sync, and `--deliver`
 - **Filterable** — `--select` keeps a subset of fields. Dotted paths descend into nested structures; arrays traverse element-wise. Critical for keeping context small on verbose APIs:
 
   ```bash
-  cronometer-pp-cli diary --days 7 --agent --select day,food_name,energy_kcal,protein_g
+  cronometer-cli diary --days 7 --agent --select day,food_name,energy_kcal,protein_g
   ```
 - **Previewable** — `--dry-run` shows the request without sending
 - **Non-interactive** — never prompts, every input is a flag
@@ -236,14 +236,14 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
 - Resolution order is per-kind env var, `--home`, `CRONOMETER_HOME`, XDG (`XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME`), then platform defaults.
 - `config` contains settings like `config.toml` and profiles. `data` contains `credentials.toml`, `data.db`, cookies, and auth sidecars. `state` contains persisted queries, jobs, and `teach.log`. `cache` contains regenerable HTTP/cache files.
 - Stored secrets live in `credentials.toml` under the data dir. Existing legacy `config.toml` secrets are read for compatibility and leave `config.toml` on the first auth write.
-- Run `cronometer-pp-cli doctor --fail-on warn` to surface path warnings. `agent-context` exposes a schema v4 `paths` block for agents that need the resolved dirs.
+- Run `cronometer-cli doctor --fail-on warn` to surface path warnings. `agent-context` exposes a schema v4 `paths` block for agents that need the resolved dirs.
 - For MCP, pass relocation through the MCP host config. The MCP binary does not inherit CLI flags:
 
   ```json
   {
     "mcpServers": {
       "cronometer": {
-        "command": "cronometer-pp-mcp",
+        "command": "cronometer-mcp",
         "env": {
           "CRONOMETER_HOME": "/srv/cronometer"
         }
@@ -259,9 +259,9 @@ Fleet precedence: an inherited per-kind env var overrides an explicit `--home` f
 When you (or the agent) notice something off about this CLI, record it:
 
 ```
-cronometer-pp-cli feedback "the --since flag is inclusive but docs say exclusive"
-cronometer-pp-cli feedback --stdin < notes.txt
-cronometer-pp-cli feedback list --json --limit 10
+cronometer-cli feedback "the --since flag is inclusive but docs say exclusive"
+cronometer-cli feedback --stdin < notes.txt
+cronometer-cli feedback list --json --limit 10
 ```
 
 Entries are stored locally as `feedback.jsonl` under the resolved data dir. They are never POSTed unless `CRONOMETER_FEEDBACK_ENDPOINT` is set AND either `--send` is passed or `CRONOMETER_FEEDBACK_AUTO_SEND=true`. Default behavior is local-only.
@@ -285,11 +285,11 @@ Unknown schemes are refused with a structured error naming the supported set. We
 A profile is a saved set of flag values, reused across invocations. Use it when a scheduled or recurring agent reuses the same saved flags while providing different input each run.
 
 ```
-cronometer-pp-cli profile save briefing --json
-cronometer-pp-cli --profile briefing nutrition daily --days 7
-cronometer-pp-cli profile list --json
-cronometer-pp-cli profile show briefing
-cronometer-pp-cli profile delete briefing --yes
+cronometer-cli profile save briefing --json
+cronometer-cli --profile briefing nutrition daily --days 7
+cronometer-cli profile list --json
+cronometer-cli profile show briefing
+cronometer-cli profile delete briefing --yes
 ```
 
 Explicit flags always win over profile values; profile values win over defaults. `agent-context` lists all available profiles under `available_profiles` so introspecting agents discover them at runtime.
@@ -310,7 +310,7 @@ Explicit flags always win over profile values; profile values win over defaults.
 
 Parse `$ARGUMENTS`:
 
-1. **Empty, `help`, or `--help`** → show `cronometer-pp-cli --help` output
+1. **Empty, `help`, or `--help`** → show `cronometer-cli --help` output
 2. **Starts with `install`** → ends with `mcp` → MCP installation; otherwise → see Prerequisites above
 3. **Anything else** → Direct Use (execute as CLI command with `--agent`)
 
@@ -319,10 +319,10 @@ Parse `$ARGUMENTS`:
 The MCP server mirrors this CLI's command tree. Install it:
 
 ```bash
-go install github.com/rsub122/cronometer-cli/cmd/cronometer-pp-mcp@latest
+go install github.com/rsub122/cronometer-cli/cmd/cronometer-mcp@latest
 ```
 
-It reads the same session file; run `cronometer-pp-cli auth login` first.
+It reads the same session file; run `cronometer-cli auth login` first.
 
 For an assistant that should only read, start it with `--read-only` (or set
 `CRONOMETER_READ_ONLY=1` in the MCP host config): write tools are not listed or
@@ -330,11 +330,11 @@ callable, and the CLI it spawns refuses write RPCs.
 
 ## Direct Use
 
-1. Check if installed: `which cronometer-pp-cli`
+1. Check if installed: `which cronometer-cli`
    If not found, offer to install (see Prerequisites at the top of this skill).
 2. Match the user query to the best command from the Unique Capabilities and Command Reference above.
 3. Execute with the `--agent` flag:
    ```bash
-   cronometer-pp-cli <command> [subcommand] [args] --agent
+   cronometer-cli <command> [subcommand] [args] --agent
    ```
-4. If ambiguous, drill into subcommand help: `cronometer-pp-cli <command> --help`.
+4. If ambiguous, drill into subcommand help: `cronometer-cli <command> --help`.
