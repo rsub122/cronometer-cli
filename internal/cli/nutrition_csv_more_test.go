@@ -195,7 +195,7 @@ func TestExcludeGroupSpellings(t *testing.T) {
 		t.Fatalf("empty --exclude-group: %v", rows[0])
 	}
 	for _, c := range f.Calls[before:] {
-		if c == "getFood" || c == "getDayInfo" {
+		if c == "food" || c == "getDayInfo" {
 			t.Fatalf("an empty --exclude-group must not read the diary: %v", f.Calls[before:])
 		}
 	}
@@ -214,7 +214,7 @@ func TestExcludeGroupUnknownNameExits2BeforeAnyCall(t *testing.T) {
 			t.Errorf("%v: message %q", extra, out)
 		}
 		for _, c := range f.Calls[before:] {
-			if c == "getFood" || c == "getDayInfo" || c == "getTotalNutrients" {
+			if c == "food" || c == "getDayInfo" || c == "getTotalNutrients" {
 				t.Errorf("%v: unknown group still read nutrition: %v", extra, f.Calls[before:])
 			}
 		}

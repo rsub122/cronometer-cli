@@ -201,7 +201,7 @@ var KnownMetricNames = map[int64]string{1: "Weight", 3: "Heart Rate", 6: "Blood 
 
 // ------------------------------------------------------------ foods
 
-// ParseFoodMeasures extracts the serving measures from a getFood response.
+// ParseFoodMeasures extracts the serving measures from a legacy getFood response (removed upstream 2026-12-05).
 // A Measure is serialized (reading order) as: amount (double), int,
 // food source id, int, measure id, int, description ref, translations
 // (HashMap), Measure$Type (enum), weight in grams (double). Measures are
@@ -259,7 +259,7 @@ func ParseFoodMeasures(r *Response, foodSourceID int64) []FoodMeasure {
 	return out
 }
 
-// FoodDisplayName returns the English display name from a getFood response
+// FoodDisplayName returns the English display name from a legacy getFood response
 // (the string after "en","English",<flag url>), falling back to the first
 // human string.
 func FoodDisplayName(r *Response) string {

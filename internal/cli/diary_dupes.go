@@ -24,7 +24,7 @@ import (
 
 const dupesSourceNote = "not exposed: Cronometer's servings export and getDayInfo entries carry no import-source/origin field (checked 2026-11-02)"
 
-// dupesMaxDays caps one run (one getDayInfo per day plus one getFood per food).
+// dupesMaxDays caps one run (one getDayInfo per day plus one food lookup per food).
 const dupesMaxDays = 93
 
 // dupeEntry is one diary entry as the checker sees it.
@@ -304,7 +304,7 @@ func newDiaryDupesCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "dupes",
 		Short: "Find entries logged twice on a day: same food+amount, same exercise (any name), or same calories (read-only)",
-		Long: `Read-only duplicate check over getDayInfo (one call per day) plus getFood
+		Long: `Read-only duplicate check over getDayInfo (one call per day) plus food lookup
 (once per distinct food, for its name and kcal per 100 g).
 
 Matches, per day:
@@ -353,7 +353,7 @@ is always null. Ranges: --date, --start/--end, --days, or --range A..B
 				return err
 			}
 			if dryRunOK(flags) {
-				return writeDryRun(cmd.OutOrStdout(), flags, fmt.Sprintf("getDayInfo x%d (%s..%s) + getFood per distinct food; read-only", len(days), r.Start, r.End))
+				return writeDryRun(cmd.OutOrStdout(), flags, fmt.Sprintf("getDayInfo x%d (%s..%s) + food lookup per distinct food; read-only", len(days), r.Start, r.End))
 			}
 			s, ctx, done, err := writeSetup(cmd, flags)
 			if err != nil {
@@ -376,10 +376,10 @@ is always null. Ranges: --date, --start/--end, --days, or --range A..B
 				}
 				fi := &foodInfo{name: fmt.Sprintf("food %d", id)}
 				if f, err := s.c.Food(ctx, id); err == nil {
-					if names := cronometer.FoodEnglishNames(f); len(names) > 0 {
+					if names := f.EnglishNames(); len(names) > 0 {
 						fi.name = names[0]
 					}
-					fi.per100, fi.hasKcal = cronometer.FoodNutrientPer100g(f, cronometer.NutrientEnergyKcal)
+					fi.per100, fi.hasKcal = f.NutrientPer100g(cronometer.NutrientEnergyKcal)
 				}
 				foods[id] = fi
 				return fi

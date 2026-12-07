@@ -86,8 +86,10 @@ func mapCronoErr(err error) error {
 		return authErr(fmt.Errorf("%w; run cronometer-cli auth login again", err))
 	case errors.As(err, &le):
 		return authErr(err)
+	case errors.As(err, new(*cronometer.RPCChangedError)):
+		return apiErr(fmt.Errorf("%w; upgrade cronometer-cli (a re-login will not fix this; your session was left as it is)", err))
 	case errors.Is(err, cronometer.ErrIncompatible):
-		return apiErr(fmt.Errorf("%w; run cronometer-cli gwt check, then auth login to re-pin the build", err))
+		return apiErr(fmt.Errorf("%w; the CLI could not confirm the live build (run cronometer-cli gwt check); if it persists, upgrade cronometer-cli", err))
 	case errors.As(err, new(*cronometer.UnavailableError)):
 		return apiErr(fmt.Errorf("%w. Your saved session was left as it is (no re-login needed); try again in a few minutes. Reads are retried once automatically; writes never are, so after a failed write check the day (diary day) before repeating it", err))
 	case errors.Is(err, context.DeadlineExceeded):

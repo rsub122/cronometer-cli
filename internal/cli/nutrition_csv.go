@@ -23,7 +23,7 @@ import (
 //
 // --exclude-group drops a diary group (for example a group renamed
 // "Supplements") from the day totals: each excluded serving's nutrients are
-// computed from getFood's per-100 g NutrientMap and subtracted. A day whose
+// computed from the food lookup's per-100 g nutrient list and subtracted. A day whose
 // excluded servings cannot all be read gets null nutrients and a warning,
 // never a guess.
 
@@ -161,7 +161,7 @@ type excludedServing struct {
 }
 
 // subtractServings removes servings' nutrients from one daily row. foods
-// holds each food's decoded getFood answer (nil = unreadable). It returns
+// holds each food's food lookup answer (nil = unreadable). It returns
 // false (and leaves the row alone) when a serving's food cannot be read or
 // has no NutrientMap, so the caller can null the day instead of guessing.
 // The NutrientMap is sparse: a food with a map but no entry for a nutrient
@@ -169,23 +169,23 @@ type excludedServing struct {
 // excluded carbs minus fiber (the day totals' own net carbs rule). Results
 // are rounded to 2 decimals and floored at 0 (per-100 g rounding can push a
 // fully excluded day a hair below zero).
-func subtractServings(row map[string]any, servings []excludedServing, foods map[int64]*cronometer.Obj) bool {
+func subtractServings(row map[string]any, servings []excludedServing, foods map[int64]*cronometer.Food) bool {
 	minus := map[string]float64{}
 	for _, s := range servings {
 		f := foods[s.FoodID]
-		if f == nil || !cronometer.FoodHasNutrientMap(*f) {
+		if f == nil || !f.HasNutrients {
 			return false
 		}
 		for id, key := range cronometer.DailySummaryColumns {
 			if id < 0 {
 				continue
 			}
-			if v, ok := cronometer.ServingNutrient(*f, id, s.Grams); ok {
+			if v, ok := f.ServingNutrient(id, s.Grams); ok {
 				minus[key] += v
 			}
 		}
-		carbs, _ := cronometer.ServingNutrient(*f, cronometer.NutCarbs, s.Grams)
-		fiber, _ := cronometer.ServingNutrient(*f, cronometer.NutFiber, s.Grams)
+		carbs, _ := f.ServingNutrient(cronometer.NutCarbs, s.Grams)
+		fiber, _ := f.ServingNutrient(cronometer.NutFiber, s.Grams)
 		minus["net_carbs_g"] += carbs - fiber
 	}
 	for key, m := range minus {
@@ -208,10 +208,10 @@ func nullNutrients(row map[string]any) {
 // applyGroupExclusion subtracts the excluded groups' servings from each
 // row and adds provenance (excluded_groups, excluded_servings,
 // supplements_included, and exclusion_error on a day it could not adjust).
-// One getDayInfo per row day plus one getFood per distinct excluded food.
+// One getDayInfo per row day plus one food lookup per distinct excluded food.
 func applyGroupExclusion(ctx context.Context, s *cronoSession, flags *rootFlags, warn io.Writer, rows []map[string]any, ex map[int64]string) error {
 	names := excludedGroupNames(ex)
-	foods := map[int64]*cronometer.Obj{}
+	foods := map[int64]*cronometer.Food{}
 	for _, row := range rows {
 		day := fmt.Sprint(firstOf(row, "date", "day"))
 		d, err := cronometer.ParseDate(day)
@@ -244,8 +244,7 @@ func applyGroupExclusion(ctx context.Context, s *cronoSession, flags *rootFlags,
 				foods[sv.FoodID] = nil
 				continue
 			}
-			ff := f
-			foods[sv.FoodID] = &ff
+			foods[sv.FoodID] = f
 		}
 		row["excluded_groups"] = names
 		row["excluded_servings"] = len(drop)
@@ -255,7 +254,7 @@ func applyGroupExclusion(ctx context.Context, s *cronoSession, flags *rootFlags,
 		}
 		if !subtractServings(row, drop, foods) {
 			nullNutrients(row)
-			row["exclusion_error"] = "an excluded serving's food could not be read from getFood (or has no nutrient map); nutrients are null rather than a guess"
+			row["exclusion_error"] = "an excluded serving's food could not be read from the food route (GET /api/v3/food/{id}) or has no nutrient list; nutrients are null rather than a guess"
 			fmt.Fprintf(warn, "warning: %s: could not read every food in the excluded group(s) %s; that day's nutrients are null\n", day, strings.Join(names, ", "))
 		}
 	}

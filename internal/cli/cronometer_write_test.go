@@ -481,10 +481,10 @@ func TestDiaryAddDefaultUnitIsDefaultServing(t *testing.T) {
 	if m["measure_id"].(float64) != 41 || m["unit_source"] != "search_default" {
 		t.Fatalf("search default should beat Food default 'cup, mashed': %v", m)
 	}
-	n = len(f.Searches)
-	// No search hit (no English names): a non-g Food default is used.
+	// No search hit for the food's name: the non-g Food default is used
+	// (the REST food always carries a name, so a search is tried first).
 	m = runJSON(t, "diary", "add", "--date", d, "--food", "1001", "--meal", "Breakfast")
-	if m["measure"] != "cup" || m["grams"].(float64) != 80 || m["unit_source"] != "food_default" || len(f.Searches) != n {
+	if m["measure"] != "cup" || m["grams"].(float64) != 80 || m["unit_source"] != "food_default" {
 		t.Fatalf("oats default: %v", m)
 	}
 	// No serving besides g anywhere: log grams but warn on stderr.

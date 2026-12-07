@@ -414,6 +414,13 @@ type Fake struct {
 	// Foods, when it has an entry for an id, is what getFood returns for it
 	// (e.g. a Food with a NutrientMap); other ids use the built-in foods.
 	Foods map[int64]Obj
+	// FoodStatus, when set, is the HTTP status GET /api/v3/food/{id}
+	// answers with (e.g. 401, 503); FoodBody, when set, replaces its JSON.
+	FoodStatus int
+	FoodBody   map[int64]string
+	// FoodReads records each GET /api/v3/food/{id} id (also logged in Calls
+	// as "food").
+	FoodReads []int64
 	// Totals is what getTotalNutrients returns per day (nutrient id ->
 	// amount); the serving count comes from Days.
 	Totals map[string]map[int64]float64
@@ -540,6 +547,10 @@ func (f *Fake) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(out)
+		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/api/v3/food/") {
+		f.serveFood(w, r)
 		return
 	}
 	if r.URL.Path == "/export" {
@@ -806,36 +817,9 @@ func (f *Fake) handle(w http.ResponseWriter, req *Request) (string, error) {
 		f.Complete[day(a[1])] = a[2].(bool)
 		return voidOK, nil
 	case "getFood":
-		if fo, ok := f.Foods[argInt(a[1])]; ok {
-			return EncodeResponse(fo), nil
-		}
-		switch id := argInt(a[1]); id {
-		case OatsID:
-			return EncodeResponse(food(OatsID, "Fake Oats", 11, measure(OatsID, 11, "cup", 1, 80), measure(OatsID, 12, "g", 1, 1))), nil
-		case WaterID:
-			return EncodeResponse(f.water()), nil
-		case BananaID:
-			def := int64(45)
-			if f.BananaDefault != 0 {
-				def = f.BananaDefault
-			}
-			b := food(BananaID, "fruit, banana, fresh or ripe", def, measure(BananaID, 40, "cup, mashed", 1, 225), measure(BananaID, 41, "medium", 1, 118), measure(BananaID, 45, "g", 1, 1))
-			b.F[16] = []any{translation("fr", "Banane, Crue"), translation("en", "Banana, Fresh"), translation("en", "Bananas, Raw")}
-			return EncodeResponse(b), nil
-		case GramsOnlyID:
-			return EncodeResponse(food(GramsOnlyID, "Fake Powder", 51, measure(GramsOnlyID, 50, "scoop", 1, 30), measure(GramsOnlyID, 51, "g", 1, 1))), nil
-		// CRDB Quick Add system foods (ids match cli quickAdd*FoodID constants).
-		case 8272035:
-			return EncodeResponse(food(id, "Protein", id, measure(id, id, "g", 1, 1))), nil
-		case 8272039:
-			return EncodeResponse(food(id, "Carbohydrate", id, measure(id, id, "g", 1, 1))), nil
-		case 8272040:
-			return EncodeResponse(food(id, "Fat", id, measure(id, id, "g", 1, 1))), nil
-		case 8272053:
-			// Live CRDB: 110 kcal is sent as 11000 g (100 g per kcal measure).
-			return EncodeResponse(food(id, "Calorie", id, measure(id, id, "kcal", 1, 100))), nil
-		}
-		return EncodeResponse(nil), nil
+		// Removed upstream around 2026-12-05: the live service answers
+		// IncompatibleRemoteServiceException even on the current build.
+		return `//EX[2,1,["com.google.gwt.user.client.rpc.IncompatibleRemoteServiceException/3936916533","getFood removed"],0,7]`, nil
 	case "getDrinkingWater":
 		return EncodeResponse(f.water()), nil
 	case "findMyFoods":
@@ -961,6 +945,111 @@ func (f *Fake) handle(w http.ResponseWriter, req *Request) (string, error) {
 		return voidOK, nil
 	}
 	return "", fmt.Errorf("unknown method")
+}
+
+// serveFood answers GET /api/v3/food/{id} like the live route (2026-12-07):
+// 200 JSON, or 404 {"code":404,"message":"Not Found: Food not found"}.
+func (f *Fake) serveFood(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(strings.TrimPrefix(r.URL.Path, "/api/v3/food/"), 10, 64)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	f.Calls = append(f.Calls, "food")
+	f.FoodReads = append(f.FoodReads, id)
+	w.Header().Set("Content-Type", "application/json")
+	if f.FoodStatus != 0 {
+		w.WriteHeader(f.FoodStatus)
+		return
+	}
+	if b, ok := f.FoodBody[id]; ok {
+		fmt.Fprint(w, b)
+		return
+	}
+	o, ok := f.foodObj(id)
+	if !ok {
+		w.WriteHeader(http.StatusNotFound)
+		fmt.Fprint(w, `{"code":404,"message":"Not Found: Food not found"}`)
+		return
+	}
+	_ = json.NewEncoder(w).Encode(RESTFood(id, o))
+}
+
+// RESTFood renders a fake GWT Food as the REST food JSON: name is the first
+// English translation (as live), measures carry value = grams of amount
+// units, and nutrients are present only when the Food has a NutrientMap.
+func RESTFood(id int64, o Obj) map[string]any {
+	names := cronometer.FoodEnglishNames(o)
+	name := o.Str(4)
+	if len(names) > 0 {
+		name = names[0]
+	}
+	var def int64
+	for _, v := range o.F {
+		if fm, is := v.(Obj); is && fm.Type == "com.cronometer.shared.foods.models.FoodMeasures" {
+			def = fm.Int(0)
+		}
+	}
+	ms := []map[string]any{}
+	for _, m := range cronometer.FoodMeasures(o) {
+		ms = append(ms, map[string]any{"id": m.ID, "name": m.Name, "value": m.Grams, "amount": m.Amount, "type": "Weight", "derived": false, "derivable": false, "hidden": false})
+	}
+	tr := []map[string]any{}
+	for _, n := range names {
+		tr = append(tr, map[string]any{"name": n, "languageCode": "en"})
+	}
+	out := map[string]any{"id": id, "owner": 0, "name": name, "source": "CRDB", "defaultMeasureId": def,
+		"measures": ms, "translations": tr, "foodType": "FOOD"}
+	for _, v := range o.F {
+		nm, is := v.(Obj)
+		if !is || nm.Type != "com.cronometer.shared.foods.models.NutrientMap" {
+			continue
+		}
+		ns := []map[string]any{}
+		entries, _ := nm.Field(1).([]cronometer.MapEntry)
+		for _, e := range entries {
+			if n, ok := e.V.(Obj); ok {
+				ns = append(ns, map[string]any{"id": n.Int(1), "amount": n.Float(0), "type": "PRIMARY"})
+			}
+		}
+		out["nutrients"] = ns
+	}
+	return out
+}
+
+// foodObj is the fake's food for an id, in the old GWT Food layout (tests
+// build foods that way); restFood converts it to the REST JSON the CLI reads.
+func (f *Fake) foodObj(id0 int64) (Obj, bool) {
+	if fo, ok := f.Foods[id0]; ok {
+		return fo, true
+	}
+	switch id := id0; id {
+	case OatsID:
+		return food(OatsID, "Fake Oats", 11, measure(OatsID, 11, "cup", 1, 80), measure(OatsID, 12, "g", 1, 1)), true
+	case WaterID:
+		return f.water(), true
+	case BananaID:
+		def := int64(45)
+		if f.BananaDefault != 0 {
+			def = f.BananaDefault
+		}
+		b := food(BananaID, "fruit, banana, fresh or ripe", def, measure(BananaID, 40, "cup, mashed", 1, 225), measure(BananaID, 41, "medium", 1, 118), measure(BananaID, 45, "g", 1, 1))
+		b.F[16] = []any{translation("fr", "Banane, Crue"), translation("en", "Banana, Fresh"), translation("en", "Bananas, Raw")}
+		return b, true
+	case GramsOnlyID:
+		return food(GramsOnlyID, "Fake Powder", 51, measure(GramsOnlyID, 50, "scoop", 1, 30), measure(GramsOnlyID, 51, "g", 1, 1)), true
+	// CRDB Quick Add system foods (ids match cli quickAdd*FoodID constants).
+	case 8272035:
+		return food(id, "Protein", id, measure(id, id, "g", 1, 1)), true
+	case 8272039:
+		return food(id, "Carbohydrate", id, measure(id, id, "g", 1, 1)), true
+	case 8272040:
+		return food(id, "Fat", id, measure(id, id, "g", 1, 1)), true
+	case 8272053:
+		// Live CRDB: 110 kcal is sent as 11000 g (100 g per kcal measure).
+		return food(id, "Calorie", id, measure(id, id, "kcal", 1, 100)), true
+	}
+	return Obj{}, false
 }
 
 func (f *Fake) water() Obj {

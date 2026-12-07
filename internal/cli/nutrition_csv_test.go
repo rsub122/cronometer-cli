@@ -209,8 +209,8 @@ func TestNutritionDailyExcludeSupplementsGroup(t *testing.T) {
 	if rows[1]["excluded_servings"].(float64) != 0 || rows[1]["supplements_included"] != false || rows[1]["energy_kcal"] != nil {
 		t.Fatalf("exercise-only day: %v", rows[1])
 	}
-	if n := countCalls(f, "getFood"); n != 1 {
-		t.Fatalf("getFood calls = %d, want 1 (only the excluded food)", n)
+	if n := countCalls(f, "food"); n != 1 {
+		t.Fatalf("food calls = %d, want 1 (only the excluded food)", n)
 	}
 	if len(f.Exports) != 0 || len(f.Writes) != 0 {
 		t.Fatalf("exports %v writes %v", f.Exports, f.Writes)
@@ -263,13 +263,13 @@ func TestNutritionDailyExcludeGroupErrors(t *testing.T) {
 func TestSubtractServingsFloorsAndSkipsNulls(t *testing.T) {
 	food := fakeFoodNutrients("Fake", map[int64]float64{208: 100, 203: 10})
 	row := map[string]any{"energy_kcal": 49.99, "protein_g": nil, "carbs_g": 5.0}
-	if !subtractServings(row, []excludedServing{{FoodID: 1, Grams: 50}}, map[int64]*cronometer.Obj{1: &food}) {
+	if !subtractServings(row, []excludedServing{{FoodID: 1, Grams: 50}}, map[int64]*cronometer.Food{1: restFoodOf(t, 1, food)}) {
 		t.Fatal("subtract failed")
 	}
 	if row["energy_kcal"] != 0.0 || row["protein_g"] != nil || row["carbs_g"] != 5.0 {
 		t.Fatalf("row: %v", row)
 	}
-	if subtractServings(row, []excludedServing{{FoodID: 2, Grams: 1}}, map[int64]*cronometer.Obj{2: nil}) {
+	if subtractServings(row, []excludedServing{{FoodID: 2, Grams: 1}}, map[int64]*cronometer.Food{2: nil}) {
 		t.Fatal("unreadable food must report false")
 	}
 	if supplementsIncluded([]string{"Breakfast"}) != true || supplementsIncluded([]string{"My Supplements"}) != false {

@@ -84,7 +84,7 @@ func TestWritesNeverRetried(t *testing.T) {
 		t.Fatalf("write: err %v calls %d retries %d", err, *n, c.Retries)
 	}
 	// Non-read GWT templates are not retried either.
-	if isReadTemplate(tplLogout) || !isReadTemplate(tplGenerateAuthToken) || !isReadTemplate(tplAuthenticate) || !isReadTemplate(tplGetFood) {
+	if isReadTemplate(tplLogout) || !isReadTemplate(tplGenerateAuthToken) || !isReadTemplate(tplAuthenticate) || !isReadTemplate(tplGetRepeatedItems) {
 		t.Fatal("read-template allowlist wrong")
 	}
 	if !IsReadMethod("getDayInfo") || IsReadMethod("addNote") || IsReadMethod("removeServing") {

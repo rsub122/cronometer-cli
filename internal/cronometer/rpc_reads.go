@@ -84,12 +84,6 @@ func (c *Client) ReadRPC(method string, args map[string]string) (*RPC, error) {
 			return nil, fmt.Errorf("id: %w", err)
 		}
 		return NewRPC(method, tString, "I", "I").Nonce().Int(u).Int(n), nil
-	case "getFood":
-		n, err := id()
-		if err != nil {
-			return nil, fmt.Errorf("id: %w", err)
-		}
-		return NewRPC(method, tString, "I").Nonce().Int(n), nil
 	case "getUserFastsForRange":
 		y1, m1, d1, err := day("start")
 		if err != nil {
@@ -117,11 +111,20 @@ func (c *Client) ReadRPC(method string, args map[string]string) (*RPC, error) {
 	case "getRepeatedItems", "getUserFasts", "getFastingStats", "getAllMacroSchedules", "getMacroTargetTemplates", "getRecentBiometrics":
 		return NewRPC(method, tString, "I").Nonce().Int(u), nil
 	}
+	if why, ok := RemovedRPCs[method]; ok {
+		return nil, fmt.Errorf("%s is no longer a Cronometer RPC: %s", method, why)
+	}
 	return nil, fmt.Errorf("not an allow-listed read RPC: %s", method)
 }
 
 // ReadMethods is the allow-list for `gwt read`.
 var ReadMethods = []string{"getDayInfo", "getServings", "getCalendarInfo", "getDaysTargetTemplate", "getRecentExercises",
 	"getDrinkingWater", "getNutrientInfo", "findMyFoods", "getMetrics", "getCompleteUserDefaults", "getTarget",
-	"getMacroTargetTemplate", "getFood", "getUserFastsForRange", "getRepeatedItems", "getUserFasts", "getFastingStats",
+	"getMacroTargetTemplate", "getUserFastsForRange", "getRepeatedItems", "getUserFasts", "getFastingStats",
 	"getAllMacroSchedules", "getMacroTargetTemplates", "getRecentBiometrics", "getTotalNutrients"}
+
+// RemovedRPCs are CronometerService methods Cronometer has removed, with
+// what replaced them. Calling one answers IncompatibleRemoteServiceException.
+var RemovedRPCs = map[string]string{
+	"getFood": "removed by Cronometer around 2026-12-05; food details now come from REST GET /api/v3/food/{id} (cronometer-cli foods get <id>)",
+}

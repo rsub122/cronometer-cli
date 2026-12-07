@@ -38,11 +38,11 @@ water_logged_entries. It costs one getDayInfo call per day (at most 93 days).
 against the account's diary groups, see 'diary-groups') takes that group's
 servings out of each day's totals, e.g. --exclude-group Supplements when
 supplements are logged in their own group. Each excluded serving's nutrients
-come from getFood's per-100 g nutrient map and are subtracted (net_carbs_g by
+come from the food lookup's per-100 g nutrient list and are subtracted (net_carbs_g by
 the excluded carbs minus fiber); results are rounded to 2 decimals and
 floored at 0. If an excluded food cannot be read, that day's nutrients are
 null with exclusion_error set, never a guess. Cost: one getDayInfo per logged
-day plus one getFood per distinct excluded food (still 0 exports on the RPC
+day plus one food lookup per distinct excluded food (still 0 exports on the RPC
 path). An unknown group name exits 2.
 
 Provenance (JSON/CSV rows, not with --raw-keys): supplements_included is
@@ -107,7 +107,7 @@ a stderr note says when a group was excluded. Not combinable with --water,
 			if dryRunOK(flags) {
 				msg := dailySourceDryRun(src, r)
 				if excluding {
-					msg += fmt.Sprintf(" + getDayInfo per logged day (at most %d) + getFood per distinct excluded food (exclude %s)", len(ds), strings.Join(excludeGroups, ","))
+					msg += fmt.Sprintf(" + getDayInfo per logged day (at most %d) + food lookup per distinct excluded food (exclude %s)", len(ds), strings.Join(excludeGroups, ","))
 				}
 				if water {
 					msg += fmt.Sprintf(" + getDrinkingWater + getDayInfo x%d", len(ds))
@@ -198,7 +198,7 @@ a stderr note says when a group was excluded. Not combinable with --water,
 	addSourceFlag(cmd, &source)
 	cmd.Flags().BoolVar(&rawKeys, "raw-keys", false, "Keep Cronometer's original CSV column headers instead of snake_case keys (export only)")
 	cmd.Flags().StringVar(&format, "format", "", "cronometer-csv: write Cronometer's dailysummary.csv header, column order and units (for importers/coaches)")
-	cmd.Flags().StringSliceVar(&excludeGroups, "exclude-group", nil, "Leave this diary group's servings out of the totals, e.g. Supplements (repeatable; case-insensitive; one getDayInfo per day + getFood per excluded food)")
+	cmd.Flags().StringSliceVar(&excludeGroups, "exclude-group", nil, "Leave this diary group's servings out of the totals, e.g. Supplements (repeatable; case-insensitive; one getDayInfo per day + food lookup per excluded food)")
 	cmd.Flags().BoolVar(&water, "water", false, "Add water_logged_g / water_from_food_g / water_logged_entries per day (one getDayInfo per day)")
 	return annotateRead(cmd)
 }

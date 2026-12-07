@@ -198,7 +198,7 @@ func TestFoodsRecentCLIAgainstFake(t *testing.T) {
 		t.Fatalf("writes %v exports %v", f.Writes, f.Exports)
 	}
 	for _, c := range f.Calls {
-		if c != "getDayInfo" && c != "getFood" && c != "authenticate" {
+		if c != "getDayInfo" && c != "food" && c != "authenticate" {
 			t.Fatalf("unexpected call %q", c)
 		}
 	}

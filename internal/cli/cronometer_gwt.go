@@ -336,38 +336,99 @@ func newCronoFoodsCmd(flags *rootFlags) *cobra.Command {
 	search.Flags().StringVar(&onlyType, "only", "", "Client-side filter on the result's type or source (e.g. RECIPE, CRDB, NCCDB, USDA)")
 	annotateRead(search)
 
-	var foodID string
-	get := newGWTReadCmd(flags, "get <food-source-id>", "Food detail: serving measures (ids, grams) and names (GWT getFood)", "getFood",
-		`  cronometer-cli foods get 24272784`,
-		func(_ *cronoSession, r *cronometer.Response) any {
-			fsid, _ := strconv.ParseInt(foodID, 10, 64)
-			return map[string]any{
-				"food_source_id": fsid,
-				"name":           cronometer.FoodDisplayName(r),
-				"measures":       nonNil(cronometer.ParseFoodMeasures(r, fsid)),
-				"strings":        nonNil(cronometer.FoodNames(r)),
-			}
-		},
-		func() (string, map[string]string, error) {
-			if _, err := strconv.ParseInt(foodID, 10, 64); err != nil {
-				return "", nil, usageErr(fmt.Errorf("food-source-id must be numeric (see foods search)"))
-			}
-			return "", map[string]string{"food_source_id": foodID}, nil
-		})
-	get.Args = cobra.MaximumNArgs(1)
-	innerGet := get.RunE
-	get.RunE = func(cmd *cobra.Command, args []string) error {
-		if len(args) == 0 {
-			return cmd.Help()
-		}
-		foodID = args[0]
-		return innerGet(cmd, args)
-	}
+	get := newFoodsGetCmd(flags)
 	cmd.AddCommand(search, get, newFoodsRecentCmd(flags))
 	return cmd
 }
 
 func equalFoldTrim(a, b string) bool { return stringsEqualFold(a, b) }
+
+// newFoodsGetCmd reads one food from the REST food route. Cronometer removed
+// the getFood GWT-RPC this command used before v0.6.2.
+func newFoodsGetCmd(flags *rootFlags) *cobra.Command {
+	var raw bool
+	cmd := &cobra.Command{
+		Use:   "get <food-source-id>",
+		Short: "Food detail: names, serving measures (ids, grams) and per-100 g macros (REST /api/v3/food/{id})",
+		Long: `Reads one food the way the web app does since Cronometer removed the
+getFood GWT-RPC (around 2026-12-05): GET /api/v3/food/{id} with the saved web
+session. measures lists each serving measure (weight_grams is the weight of
+"amount" units); nutrients_per_100g has the main macros from the food's
+per-100 g nutrient list (null when the answer had none). --raw prints the
+upstream JSON unchanged.`,
+		Example: `  cronometer-cli foods get 24272784
+  cronometer-cli foods get 24272784 --json`,
+		Args: cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if len(args) == 0 {
+				return cmd.Help()
+			}
+			id, err := strconv.ParseInt(args[0], 10, 64)
+			if err != nil || id <= 0 {
+				return usageErr(fmt.Errorf("food-source-id must be a positive number (see foods search)"))
+			}
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, fmt.Sprintf("GET "+cronometer.FoodRoute, id))
+			}
+			s, err := openWriteSession(flags) // a read; same session setup as diary commands
+			if err != nil {
+				return err
+			}
+			ctx, cancel := boundCtx(cmd.Context(), flags)
+			defer cancel()
+			f, body, err := s.c.FoodJSON(ctx, id)
+			s.save()
+			if err != nil {
+				return foodErr(id, err)
+			}
+			if raw {
+				var v any
+				if err := json.Unmarshal(body, &v); err != nil {
+					return apiErr(err)
+				}
+				return emitCrono(cmd, flags, v, nil)
+			}
+			return emitCrono(cmd, flags, foodDetailView(f), nil)
+		},
+	}
+	cmd.Flags().BoolVar(&raw, "raw", false, "Print the upstream JSON answer instead of parsed fields (debugging)")
+	return annotateRead(cmd)
+}
+
+// foodDetailView is the foods get output. measures keeps the pre-v0.6.2
+// shape (measure_id, amount, description, weight_grams rounded to 2
+// decimals as before).
+func foodDetailView(f *cronometer.Food) map[string]any {
+	ms := make([]cronometer.FoodMeasure, 0, len(f.Measures))
+	for _, m := range f.Measures {
+		ms = append(ms, cronometer.FoodMeasure{MeasureID: m.ID, Amount: m.Amount, Description: m.Name, WeightGrams: round2(m.Grams)})
+	}
+	var per100 map[string]any
+	if f.HasNutrients {
+		get := func(id int64) float64 { v, _ := f.NutrientPer100g(id); return v }
+		per100 = map[string]any{
+			"energy_kcal": get(cronometer.NutEnergy),
+			"protein_g":   get(cronometer.NutProtein),
+			"carbs_g":     get(cronometer.NutCarbs),
+			"fiber_g":     get(cronometer.NutFiber),
+			"net_carbs_g": round2(get(cronometer.NutCarbs) - get(cronometer.NutFiber)),
+			"fat_g":       get(cronometer.NutFat),
+			"sugar_g":     get(cronometer.NutSugar),
+			"sodium_mg":   get(cronometer.NutSodium),
+		}
+	}
+	return map[string]any{
+		"food_source_id":     f.ID,
+		"name":               f.Name,
+		"source":             f.Source,
+		"default_measure_id": f.DefaultMeasureID,
+		"measures":           ms,
+		"nutrients_per_100g": per100,
+		"nutrient_count":     len(f.Per100g),
+		"strings":            nonNil(f.Names),
+		"route":              "GET /api/v3/food/{id}",
+	}
+}
 
 func newCronoDiaryGroupsCmd(flags *rootFlags) *cobra.Command {
 	var live, raw bool
@@ -441,6 +502,7 @@ func newCronoGWTCmd(flags *rootFlags) *cobra.Command {
 		Short: "Inspect Cronometer's GWT-RPC build pins (no login needed)",
 		RunE:  parentNoSubcommandRunE(flags),
 	}
+	var noLive bool
 	check := &cobra.Command{
 		Use:   "check",
 		Short: "Discover the live web-app build and confirm every RPC this CLI uses is still in its serialization policy",
@@ -450,13 +512,20 @@ checks every type signature in this CLI's RPC payloads against it. It also
 compares the live CRC of every type the CLI decodes by field index
 (Serving, Food, Exercise, ...) with the CRC its field-layout table was
 generated from: layout_drift lists changes, and the command exits 5 when any
-are found (a changed CRC usually means a field was added or dropped). Needs no
-credentials; run it when commands start failing after a Cronometer deploy.`,
+are found (a changed CRC usually means a field was added or dropped). The
+policy checks need no credentials; run it when commands start failing after a
+Cronometer deploy.
+
+The policy file does not list method names, so a removed method (getFood,
+2026-12-05) passes the type checks. When a saved web session exists, the
+command therefore also reads one public database food (Water) through the
+food detail route the CLI uses (GET /api/v3/food/{id}) and reports it under
+food_lookup; a failed lookup exits non-zero. --no-live skips it.`,
 		Example: `  cronometer-cli gwt check
   cronometer-cli gwt check --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if dryRunOK(flags) {
-				return writeDryRun(cmd.OutOrStdout(), flags, "GET cronometer.nocache.js, <perm>.cache.js, <policy>.gwt.rpc")
+				return writeDryRun(cmd.OutOrStdout(), flags, "GET cronometer.nocache.js, <perm>.cache.js, <policy>.gwt.rpc; GET /api/v3/food/27536487 with the saved session unless --no-live")
 			}
 			ctx, cancel := boundCtx(cmd.Context(), flags)
 			defer cancel()
@@ -481,8 +550,11 @@ credentials; run it when commands start failing after a Cronometer deploy.`,
 				"rpcs":             checks,
 				"session_pinned":   nil,
 				"discovered_at":    info.DiscoveredAt,
-				"note_method_name": "RPC method names are not listed in the policy file; only argument/return types are checked.",
+				"note_method_name": "RPC method names are not listed in the policy file; only argument/return types are checked. food_lookup reads one food live so a removed food route is caught (getFood was removed upstream around 2026-12-05).",
+				"removed_rpcs":     cronometer.RemovedRPCs,
 			}
+			foodLookup, lookupErr := gwtCheckFoodLookup(ctx, flags, noLive)
+			out["food_lookup"] = foodLookup
 			if path, err := cronoSessionPath(); err == nil {
 				if sess, err := cronometer.LoadSession(path); err == nil {
 					out["session_pinned"] = map[string]any{
@@ -494,6 +566,9 @@ credentials; run it when commands start failing after a Cronometer deploy.`,
 			if err := emitCrono(cmd, flags, out, nil); err != nil {
 				return err
 			}
+			if lookupErr != nil {
+				return lookupErr
+			}
 			if !allOK {
 				return apiErr(fmt.Errorf("one or more RPC type signatures are missing from the live policy"))
 			}
@@ -503,8 +578,44 @@ credentials; run it when commands start failing after a Cronometer deploy.`,
 			return nil
 		},
 	}
+	check.Flags().BoolVar(&noLive, "no-live", false, "Skip the live food lookup (food_lookup) that uses the saved web session")
 	cmd.AddCommand(annotateRead(check), newGWTReadAnyCmd(flags))
 	return cmd
+}
+
+// gwtCheckFoodID is the food gwt check reads live: CRDB "Water", the food
+// the web app's water tracker logs (public database food, no user data).
+const gwtCheckFoodID = 27536487
+
+// gwtCheckFoodLookup reads gwtCheckFoodID through Client.Food. It is skipped
+// (nil error) with --no-live or when no web session is saved; a failed read
+// is reported and returned as the command's error.
+func gwtCheckFoodLookup(ctx context.Context, flags *rootFlags, noLive bool) (map[string]any, error) {
+	out := map[string]any{"route": "GET /api/v3/food/{id}", "food_id": gwtCheckFoodID, "ok": nil}
+	if noLive {
+		out["skipped"] = "--no-live"
+		return out, nil
+	}
+	s, err := openWriteSession(flags)
+	if err != nil {
+		out["skipped"] = "no saved web session (run auth login to enable this check)"
+		return out, nil
+	}
+	f, err := s.c.Food(ctx, gwtCheckFoodID)
+	s.save()
+	if err != nil {
+		out["ok"] = false
+		out["error"] = err.Error()
+		return out, mapCronoErr(fmt.Errorf("food lookup check: %w", err))
+	}
+	out["ok"] = len(f.Measures) > 0
+	out["measures"] = len(f.Measures)
+	out["nutrients_per_100g"] = f.HasNutrients
+	if len(f.Measures) == 0 {
+		out["error"] = "food detail decoded with no measures"
+		return out, apiErr(fmt.Errorf("food lookup check: food %d decoded with no measures (food detail shape changed?)", gwtCheckFoodID))
+	}
+	return out, nil
 }
 
 const noTemplateNote = "No macro target template is assigned to this day (getDailyMacroTargetTemplate returned null). " +

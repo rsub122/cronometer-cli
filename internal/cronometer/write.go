@@ -418,22 +418,8 @@ func objList(v any) []Obj {
 	return out
 }
 
-// Food reads getFood and returns the decoded Food object.
-func (c *Client) Food(ctx context.Context, foodID int64) (Obj, error) {
-	r := NewRPC("getFood", tString, "I").Nonce().Int(foodID)
-	v, _, err := c.CallValue(ctx, r)
-	if err != nil {
-		return Obj{}, err
-	}
-	o, ok := v.(Obj)
-	if !ok {
-		return Obj{}, fmt.Errorf("%w: food %d", ErrFoodNotFound, foodID)
-	}
-	return o, nil
-}
-
-// ErrFoodNotFound means getFood returned null for the id (wrong kind of id,
-// e.g. a measure id, or a deleted food).
+// ErrFoodNotFound means the food route answered 404 for the id (wrong kind
+// of id, e.g. a measure id, or a deleted food).
 var ErrFoodNotFound = errors.New("food not found")
 
 // foodIDIndex is the Food field holding the food id in the current layout

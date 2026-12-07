@@ -33,9 +33,6 @@ const (
 	tplLogout = "7|0|6|https://cronometer.com/cronometer/|{header}|com.cronometer.shared.rpc.CronometerService|" +
 		"logout|java.lang.String/2004016611|{nonce}|1|2|3|4|1|5|6|"
 
-	tplGetFood = "7|0|7|https://cronometer.com/cronometer/|{header}|com.cronometer.shared.rpc.CronometerService|" +
-		"getFood|java.lang.String/2004016611|I|{nonce}|1|2|3|4|2|5|6|7|{food_source_id}|"
-
 	tplGetAllMacroSchedules = "7|0|7|https://cronometer.com/cronometer/|{header}|com.cronometer.shared.rpc.CronometerService|" +
 		"getAllMacroSchedules|java.lang.String/2004016611|I|{nonce}|1|2|3|4|2|5|6|7|{user_id}|"
 
@@ -70,7 +67,6 @@ var ReadTemplates = map[string]string{
 	"authenticate":                tplAuthenticate,
 	"generateAuthorizationToken":  tplGenerateAuthToken,
 	"logout":                      tplLogout,
-	"getFood":                     tplGetFood,
 	"getAllMacroSchedules":        tplGetAllMacroSchedules,
 	"getDailyMacroTargetTemplate": tplGetDailyMacroTargetTemplate,
 	"getMacroTargetTemplates":     tplGetMacroTargetTemplates,
@@ -169,6 +165,35 @@ var ErrNotLoggedIn = errors.New("cronometer session is not logged in or has expi
 // ErrIncompatible means the GWT policy/permutation no longer matches the
 // deployed web app (Cronometer shipped a new build).
 var ErrIncompatible = errors.New("cronometer GWT-RPC policy mismatch (web app was redeployed)")
+
+// RPCChangedError is IncompatibleRemoteServiceException from one method
+// while the session is pinned to the live build (re-discovery found nothing
+// newer, or retrying on the newer build failed the same way): Cronometer
+// removed that method or changed its signature, which a re-login cannot fix
+// (2026-12-05: getFood was removed). errors.Is(err, ErrIncompatible) holds.
+type RPCChangedError struct {
+	Method string
+}
+
+func (e *RPCChangedError) Error() string {
+	m := e.Method
+	if m == "" {
+		m = "(unknown method)"
+	}
+	return fmt.Sprintf("Cronometer removed or changed the GWT-RPC method %s (IncompatibleRemoteServiceException on the current web build)", m)
+}
+
+// Is makes errors.Is(err, ErrIncompatible) true.
+func (e *RPCChangedError) Is(target error) bool { return target == ErrIncompatible }
+
+// withMethod names the method on an RPCChangedError.
+func withMethod(err error, method string) error {
+	var rc *RPCChangedError
+	if errors.As(err, &rc) && rc.Method == "" {
+		rc.Method = method
+	}
+	return err
+}
 
 // RemoteError is a //EX payload that is neither of the sentinel cases.
 type RemoteError struct{ Detail string }

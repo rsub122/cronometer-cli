@@ -94,8 +94,22 @@ func fakeFoodWithNutrients(name string, kcal, protein float64) cronometer.Obj {
 	return cronometer.Obj{Type: "com.cronometer.shared.foods.models.Food", F: []any{int64(0), false, nm, []any{en}}}
 }
 
+// restFoodOf turns a fake GWT Food into the parsed REST food the CLI reads.
+func restFoodOf(t *testing.T, id int64, o cronometer.Obj) *cronometer.Food {
+	t.Helper()
+	b, err := json.Marshal(crontest.RESTFood(id, o))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := cronometer.ParseFood(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
 func TestRebuildServingsFromFood(t *testing.T) {
-	fi := foodInfoFromObj(7, fakeFoodWithNutrients("Fake Oats", 380, 13))
+	fi := foodInfoFromFood(7, restFoodOf(t, 7, fakeFoodWithNutrients("Fake Oats", 380, 13)))
 	if fi.KcalPer100 == nil || *fi.KcalPer100 != 380 || fi.ProtPer100 == nil || *fi.ProtPer100 != 13 {
 		t.Fatalf("food info: %+v", fi)
 	}
@@ -104,7 +118,7 @@ func TestRebuildServingsFromFood(t *testing.T) {
 		t.Fatalf("serving: %+v", s)
 	}
 	// no NutrientMap -> nil, never 0
-	none := rpcServing("2030-01-02", 8, 50, foodInfoFromObj(8, cronometer.Obj{Type: "com.cronometer.shared.foods.models.Food", F: []any{int64(0)}}))
+	none := rpcServing("2030-01-02", 8, 50, foodInfoFromFood(8, &cronometer.Food{ID: 8}))
 	if none.Kcal != nil || none.Protein != nil || none.Name != "food 8" {
 		t.Fatalf("no nutrients: %+v", none)
 	}
@@ -204,7 +218,7 @@ func TestRebuildSparseNutrientMapMeansZero(t *testing.T) {
 	nm := f.F[2].(cronometer.Obj)
 	nm.F[1] = []cronometer.MapEntry{}
 	f.F[2] = nm
-	fi := foodInfoFromObj(9, f)
+	fi := foodInfoFromFood(9, restFoodOf(t, 9, f))
 	if fi.KcalPer100 == nil || *fi.KcalPer100 != 0 || fi.ProtPer100 == nil || *fi.ProtPer100 != 0 {
 		t.Fatalf("sparse map: %+v", fi)
 	}

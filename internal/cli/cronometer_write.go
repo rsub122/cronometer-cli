@@ -169,7 +169,7 @@ func requireCreated(ids []string, what string, d cronometer.Date) error {
 	return apiErr(fmt.Errorf("%s: Cronometer answered but no new entry appeared on %s, so nothing is confirmed logged (check: cronometer-cli diary day --date %s)", what, d, d))
 }
 
-// foodErr maps a getFood failure, explaining which id getFood expects.
+// foodErr maps a food lookup failure, explaining which id it expects.
 func foodErr(id int64, err error) error {
 	if errors.Is(err, cronometer.ErrFoodNotFound) {
 		return notFoundErr(fmt.Errorf("no food with id %d: pass a food id (food_source_id/food_id from 'foods search', food_id from 'foods mine'); a measure id such as default_measure_id is not a food id (before v0.4.4, 'foods search' showed the default measure id under food_id)", id))
@@ -295,7 +295,7 @@ search_default, food_default or food_default_g.`,
 			if err != nil {
 				return foodErr(foodID, err)
 			}
-			ms := cronometer.FoodMeasures(f)
+			ms := f.Measures
 			unitSource := "flag"
 			if strings.TrimSpace(unit) == "" && grams <= 0 {
 				dm, src := defaultServing(ctx, s, foodID, f, ms)
@@ -381,7 +381,7 @@ search_default, food_default or food_default_g.`,
 				if !cmd.Flags().Changed("grams") {
 					g = 0
 				}
-				m, grams, err := resolveAmount(cronometer.FoodMeasures(f), sel, eAmount, g)
+				m, grams, err := resolveAmount(f.Measures, sel, eAmount, g)
 				if err != nil {
 					return err
 				}
@@ -508,7 +508,7 @@ total_kcal). "wire_grams" is the raw serving weight sent to Cronometer
 					if err != nil {
 						return foodErr(sp.FoodID, err)
 					}
-					m, g, err := resolveAmount(cronometer.FoodMeasures(f), sp.Unit, sp.Amount, 0)
+					m, g, err := resolveAmount(f.Measures, sp.Unit, sp.Amount, 0)
 					if err != nil {
 						return err
 					}
@@ -543,7 +543,7 @@ total_kcal). "wire_grams" is the raw serving weight sent to Cronometer
 				if err != nil {
 					return foodErr(sp.FoodID, err)
 				}
-				m, g, err := resolveAmount(cronometer.FoodMeasures(f), sp.Unit, sp.Amount, 0)
+				m, g, err := resolveAmount(f.Measures, sp.Unit, sp.Amount, 0)
 				if err != nil {
 					return err
 				}
@@ -613,8 +613,8 @@ const (
 // calls (live, NCCDB 450856 reported "g"). When
 // search has no hit, it falls back to the Food default unless that is plain
 // "g", then to "g" (the caller warns). Search failures are not fatal.
-func defaultServing(ctx context.Context, s *cronoSession, foodID int64, f cronometer.Obj, ms []cronometer.Measure) (cronometer.Measure, string) {
-	names := cronometer.FoodEnglishNames(f)
+func defaultServing(ctx context.Context, s *cronoSession, foodID int64, f *cronometer.Food, ms []cronometer.Measure) (cronometer.Measure, string) {
+	names := f.EnglishNames()
 	if len(names) > 2 {
 		names = names[:2]
 	}
@@ -650,7 +650,7 @@ func defaultServing(ctx context.Context, s *cronoSession, foodID int64, f cronom
 }
 
 func resolveAmount(ms []cronometer.Measure, unit string, amount, grams float64) (cronometer.Measure, float64, error) {
-	// No measures (or a measure id of 0) means getFood was decoded wrong;
+	// No measures (or a measure id of 0) means the food detail was decoded wrong;
 	// writing with measure 0 is silently dropped upstream.
 	if len(ms) == 0 {
 		return cronometer.Measure{}, 0, apiErr(fmt.Errorf("food has no decodable measures (Food layout changed?); nothing was logged"))
@@ -668,7 +668,7 @@ func resolveAmount(ms []cronometer.Measure, unit string, amount, grams float64) 
 				m, _ = cronometer.PickMeasure(ms, "")
 			}
 		}
-		return m, grams, nil
+		return wireSafeMeasure(ms, m, grams)
 	}
 	if amount <= 0 {
 		return cronometer.Measure{}, 0, usageErr(fmt.Errorf("--amount must be positive"))
@@ -677,7 +677,24 @@ func resolveAmount(ms []cronometer.Measure, unit string, amount, grams float64) 
 	if err != nil {
 		return cronometer.Measure{}, 0, usageErr(err)
 	}
-	return m, round2(amount * m.GramsPerOne), nil
+	return wireSafeMeasure(ms, m, round2(amount*m.GramsPerOne))
+}
+
+// wireSafeMeasure keeps m when its id fits the Serving's 32-bit measure
+// field. Otherwise the same grams are written with the food's own "g"
+// measure, and with no usable "g" measure nothing is written: a truncated id
+// would log a different (or no) measure. Measure id 0 is never used as the
+// fallback, since Cronometer silently drops servings with measure 0.
+func wireSafeMeasure(ms []cronometer.Measure, m cronometer.Measure, grams float64) (cronometer.Measure, float64, error) {
+	if cronometer.WireSafeMeasure(m.ID) {
+		return m, grams, nil
+	}
+	for _, g := range ms {
+		if cronometer.IsGramMeasure(g) && cronometer.WireSafeMeasure(g.ID) {
+			return g, grams, nil
+		}
+	}
+	return cronometer.Measure{}, 0, apiErr(fmt.Errorf("measure %q has id %d, which does not fit Cronometer's 32-bit measure field, and the food has no usable g measure to log %g g with instead; nothing was logged", m.Name, m.ID, grams))
 }
 
 // newEntryDeleteCmd deletes entries of one kind by id.
@@ -1639,11 +1656,14 @@ weekday from now on, so this needs --yes. Weekdays: sun,mon,tue,wed,thu,fri,sat.
 			if err != nil {
 				return foodErr(foodID, err)
 			}
-			m, err := cronometer.PickMeasure(cronometer.FoodMeasures(f), unit)
+			m, err := cronometer.PickMeasure(f.Measures, unit)
 			if err != nil {
 				return usageErr(err)
 			}
-			name, _ := f.Field(4).(string)
+			if !cronometer.WireSafeMeasure(m.ID) {
+				return apiErr(fmt.Errorf("measure %q has id %d, which does not fit Cronometer's 32-bit measure field; pick another --unit (see: cronometer-cli foods measures %d)", m.Name, m.ID, foodID))
+			}
+			name := f.Name
 			if name == "" {
 				name = food
 			}
@@ -1735,7 +1755,7 @@ func addFoodWriteCmds(flags *rootFlags, parent *cobra.Command) {
 	}
 	measures := &cobra.Command{
 		Use:   "measures <food-id>",
-		Short: "A food's units with ids and grams per unit (getFood)",
+		Short: "A food's units with ids and grams per unit (REST /api/v3/food/{id})",
 		Long: `Takes a food id: food_id / food_source_id from 'foods search' (the same
 number since v0.4.4) or food_id from 'foods mine'. A measure id (including
 'foods search' default_measure_id, which v0.4.3 and earlier mislabeled
@@ -1750,7 +1770,7 @@ food_id) is not a food id and exits 3 with a hint.`,
 				return usageErr(fmt.Errorf("food id must be numeric"))
 			}
 			if dryRunOK(flags) {
-				return writeDryRun(cmd.OutOrStdout(), flags, "getFood "+args[0])
+				return writeDryRun(cmd.OutOrStdout(), flags, "GET /api/v3/food/"+args[0])
 			}
 			s, ctx, done, err := writeSetup(cmd, flags)
 			if err != nil {
@@ -1761,9 +1781,9 @@ food_id) is not a food id and exits 3 with a hint.`,
 			if err != nil {
 				return foodErr(id, err)
 			}
-			ms := cronometer.FoodMeasures(f)
+			ms := f.Measures
 			if len(ms) == 0 {
-				return apiErr(fmt.Errorf("food %d decoded with no measures (%s layout changed?)", id, cronometer.TypeSignature(f.Type)))
+				return apiErr(fmt.Errorf("food %d has no usable measures in Cronometer's food detail (GET /api/v3/food/%d)", id, id))
 			}
 			return emitCrono(cmd, flags, nonNil(ms), nil)
 		},

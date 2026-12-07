@@ -15,11 +15,11 @@ import (
 // requirements from our nutrition data providers"; checked live 2026-11-16).
 // Anything that summed those columns silently got 0. These helpers detect the
 // missing columns (so totals become null plus a warning, never 0) and rebuild
-// energy/protein per serving from getDayInfo + getFood (grams x per-100 g).
+// energy/protein per serving from getDayInfo + food lookup (grams x per-100 g).
 
 // servingsNutrientWarning is printed (stderr, "warning:" so MCP passes it on)
 // when a servings export has no nutrient columns.
-const servingsNutrientWarning = "warning: Cronometer's servings export has no per-food nutrient columns (only Day, Group, Food Name, Amount, Category since July 2026); per-food kcal/protein are null, not 0. Use 'diary find-food --rebuild-nutrients' (getDayInfo + getFood) for per-food totals, or 'nutrition daily' for day totals."
+const servingsNutrientWarning = "warning: Cronometer's servings export has no per-food nutrient columns (only Day, Group, Food Name, Amount, Category since July 2026); per-food kcal/protein are null, not 0. Use 'diary find-food --rebuild-nutrients' (getDayInfo + food lookup) for per-food totals, or 'nutrition daily' for day totals."
 
 // servingsNutrientKeys are header keys (snake_case or raw) that mean the
 // export still carries per-food nutrients.
@@ -184,26 +184,27 @@ func cellFloat(v any) *float64 {
 	return &f
 }
 
-// rpcFoodInfo is what one getFood gives the rebuild.
+// rpcFoodInfo is what one food lookup gives the rebuild.
 type rpcFoodInfo struct {
 	Name       string
 	KcalPer100 *float64
 	ProtPer100 *float64
 }
 
-// foodInfoFromObj reads a decoded getFood Food (name, kcal and protein per
-// 100 g). A Food without a NutrientMap leaves both nil (unknown).
-func foodInfoFromObj(id int64, f cronometer.Obj) rpcFoodInfo {
+// foodInfoFromFood reads a food's name and kcal/protein per 100 g (REST
+// food route). Nutrients stay nil (unknown, never 0) when the answer had no
+// nutrient list.
+func foodInfoFromFood(id int64, f *cronometer.Food) rpcFoodInfo {
 	fi := rpcFoodInfo{Name: fmt.Sprintf("food %d", id)}
-	if names := cronometer.FoodEnglishNames(f); len(names) > 0 {
+	if names := f.EnglishNames(); len(names) > 0 {
 		fi.Name = names[0]
 	}
-	if !cronometer.FoodHasNutrientMap(f) {
+	if f == nil || !f.HasNutrients {
 		return fi // nutrients unknown (nil), never 0
 	}
-	// The NutrientMap is sparse: no entry means none of that nutrient.
-	kcal, _ := cronometer.FoodNutrientPer100g(f, cronometer.NutEnergy)
-	prot, _ := cronometer.FoodNutrientPer100g(f, cronometer.NutProtein)
+	// The nutrient list is sparse: no entry means none of that nutrient.
+	kcal, _ := f.NutrientPer100g(cronometer.NutEnergy)
+	prot, _ := f.NutrientPer100g(cronometer.NutProtein)
 	fi.KcalPer100, fi.ProtPer100 = &kcal, &prot
 	return fi
 }
@@ -271,7 +272,7 @@ func verifyRebuilt(all []foodServing, totals map[string]*float64, days []string)
 		}
 		switch {
 		case c.RebuiltKcal == nil:
-			c.Reason = fmt.Sprintf("%d serving(s) with no kcal from getFood", unknown[d])
+			c.Reason = fmt.Sprintf("%d serving(s) with no kcal from the food lookup", unknown[d])
 		case c.TotalKcal == nil:
 			c.Reason = "no day total for this day"
 		default:
@@ -306,13 +307,13 @@ func verifySummary(checks []dayCheck) string {
 		}
 	}
 	if len(checks) == 0 {
-		return "hint: nutrients rebuilt from getDayInfo + getFood; no logged days to check against the day totals"
+		return "hint: nutrients rebuilt from getDayInfo + food lookup; no logged days to check against the day totals"
 	}
 	if len(bad) == 0 {
-		return fmt.Sprintf("hint: nutrients rebuilt from getDayInfo + getFood; %d/%d day(s) match the day kcal totals (max diff %g kcal)", matched, len(checks), round1(maxDiff))
+		return fmt.Sprintf("hint: nutrients rebuilt from getDayInfo + food lookup; %d/%d day(s) match the day kcal totals (max diff %g kcal)", matched, len(checks), round1(maxDiff))
 	}
 	if len(bad) > 5 {
 		bad = append(bad[:5], "...")
 	}
-	return fmt.Sprintf("warning: nutrients rebuilt from getDayInfo + getFood; only %d/%d day(s) match the day kcal totals (%d could not be checked; max diff %g kcal; see %s). Per-food totals may be incomplete (foods getFood cannot read).", matched, len(checks), unknown, round1(maxDiff), strings.Join(bad, ", "))
+	return fmt.Sprintf("warning: nutrients rebuilt from getDayInfo + food lookup; only %d/%d day(s) match the day kcal totals (%d could not be checked; max diff %g kcal; see %s). Per-food totals may be incomplete (foods the food lookup cannot read).", matched, len(checks), unknown, round1(maxDiff), strings.Join(bad, ", "))
 }

@@ -277,7 +277,7 @@ func newCronoDiaryCmd(flags *rootFlags) *cobra.Command {
 // newDiaryFindFoodCmd ranks foods by how often they appear in the diary.
 // Cronometer's product team has said in-app diary frequency search is not available yet;
 // this is the CLI equivalent over Account > Export Data > servings, or (with
-// --rebuild-nutrients) over getDayInfo + getFood.
+// --rebuild-nutrients) over getDayInfo + food lookup.
 func newDiaryFindFoodCmd(flags *rootFlags) *cobra.Command {
 	var df dateFlags
 	var limit int
@@ -293,12 +293,12 @@ export has no per-food nutrient columns, so energy_kcal_total and
 protein_g_total are null (with a warning on stderr), never a silent 0.
 
 --rebuild-nutrients reads getDayInfo (one call per day, at most 93 days) and
-getFood (once per distinct food) instead of the servings export, and computes
+the REST food lookup (once per distinct food) instead of the servings export, and computes
 each serving's kcal and protein from its grams and the food's per-100 g values.
 It then checks each day's rebuilt kcal (all foods) against the day totals
 (getTotalNutrients for ranges of 90 days or less, 0 exports; else one
 daily-summary export) and prints the result on stderr; --no-verify skips that.
-Rebuilt food names are getFood's English names, which can differ slightly from
+Rebuilt food names are the food lookup's English names, which can differ slightly from
 the export's names.`,
 		Example: `  cronometer-cli diary find-food chicken --days 30
   cronometer-cli diary find-food yogurt --start 2026-01-01 --end 2026-03-31 --json
@@ -332,7 +332,7 @@ the export's names.`,
 					if noVerify {
 						verify = ""
 					}
-					return writeDryRun(cmd.OutOrStdout(), flags, fmt.Sprintf("getDayInfo x%d (%s..%s) + getFood per distinct food%s; read-only (aggregate food frequency query=%q)", len(days), r.Start, r.End, verify, q))
+					return writeDryRun(cmd.OutOrStdout(), flags, fmt.Sprintf("getDayInfo x%d (%s..%s) + food lookup per distinct food%s; read-only (aggregate food frequency query=%q)", len(days), r.Start, r.End, verify, q))
 				}
 				all, err := rebuildServings(cmd, flags, days)
 				if err != nil {
@@ -375,14 +375,14 @@ the export's names.`,
 	}
 	addDateFlags(cmd, &df)
 	cmd.Flags().IntVar(&limit, "limit", 25, "Max foods to return (highest count first)")
-	cmd.Flags().BoolVar(&rebuild, "rebuild-nutrients", false, "Rebuild per-food kcal/protein from getDayInfo + getFood instead of the servings export (max 93 days)")
+	cmd.Flags().BoolVar(&rebuild, "rebuild-nutrients", false, "Rebuild per-food kcal/protein from getDayInfo + food lookup instead of the servings export (max 93 days)")
 	cmd.Flags().BoolVar(&noVerify, "no-verify", false, "With --rebuild-nutrients, skip the check against day totals (getTotalNutrients for <= 90 days, else one daily-summary export)")
 	return annotateRead(cmd)
 }
 
 // rebuildServings reads every day's servings (getDayInfo) and each distinct
-// food once (getFood) and returns the servings with kcal/protein computed
-// from grams. Foods getFood cannot read keep nil nutrients.
+// food once (REST food lookup) and returns the servings with kcal/protein computed
+// from grams. Foods the lookup cannot read keep nil nutrients.
 func rebuildServings(cmd *cobra.Command, flags *rootFlags, days []cronometer.Date) ([]foodServing, error) {
 	s, ctx, done, err := writeSetup(cmd, flags)
 	if err != nil {
@@ -405,7 +405,7 @@ func rebuildServings(cmd *cobra.Command, flags *rootFlags, days []cronometer.Dat
 			if !ok {
 				fi = rpcFoodInfo{Name: fmt.Sprintf("food %d", id)}
 				if f, ferr := s.c.Food(ctx, id); ferr == nil {
-					fi = foodInfoFromObj(id, f)
+					fi = foodInfoFromFood(id, f)
 				}
 				foods[id] = fi
 			}

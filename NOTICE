@@ -16,6 +16,10 @@ Cronometer transport (internal/cronometer):
   discovery are ported from cphoskins/cronometer-mcp (MIT License,
   Copyright (c) 2026 Paul Hoskins), https://github.com/cphoskins/cronometer-mcp
   at commit 79467cf.
+- v0.6.2: the REST food detail route (GET /api/v3/food/{id}) that replaced
+  the removed getFood RPC, and the caution that its measure ids must fit the
+  serving's measure field, follow cphoskins/cronometer-mcp commits 04ce799
+  and 571080d (route and response shape only; the Go code is independent).
 - v0.2 write payloads for updateDiary (AddEntryChange), addBiometric,
   removeServing/removeMeasurement, copyDay, deleteFast, addRepeatItem and
   deleteRepeatItem follow the same cphoskins/cronometer-mcp templates (MIT,

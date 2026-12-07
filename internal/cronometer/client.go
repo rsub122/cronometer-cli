@@ -467,10 +467,18 @@ func (c *Client) vars(extra map[string]string) map[string]string {
 }
 
 func (c *Client) gwtPost(ctx context.Context, tpl string, extra map[string]string) (string, error) {
-	return c.gwtPostBodyRead(ctx, isReadTemplate(tpl), func() (string, error) {
+	raw, err := c.gwtPostBodyRead(ctx, isReadTemplate(tpl), func() (string, error) {
 		return renderTemplate(tpl, c.vars(extra), c.Session.GWT.Policy), nil
 	})
+	if err != nil {
+		if m := templateMethodRe.FindStringSubmatch(tpl); m != nil {
+			err = withMethod(err, m[1])
+		}
+	}
+	return raw, err
 }
+
+var templateMethodRe = regexp.MustCompile(`CronometerService\|([A-Za-z0-9_]+)\|`)
 
 // javaCRCs are GWT's fixed signatures for JRE types (stable across deploys).
 var javaCRCs = map[string]string{
@@ -527,7 +535,7 @@ func (c *Client) CallRPC(ctx context.Context, r *RPC) (*Response, error) {
 	}
 	raw, err := c.gwtPostBodyRead(ctx, IsReadMethod(r.Method), func() (string, error) { return c.RenderRPC(r, false) })
 	if err != nil {
-		return nil, err
+		return nil, withMethod(err, r.Method)
 	}
 	return DecodeResponse(raw)
 }
@@ -645,6 +653,11 @@ func (c *Client) gwtPostBodyRead(ctx context.Context, read bool, build func() (s
 		if derr == nil && (info.Permutation != c.Session.GWT.Permutation || info.PolicyHeader != c.Session.GWT.PolicyHeader) {
 			c.Session.GWT = info
 			raw, err = attempt()
+		}
+		if derr == nil && errors.Is(err, ErrIncompatible) {
+			// Pinned to the live build and still rejected: this method was
+			// removed or its signature changed (callers name the method).
+			err = &RPCChangedError{}
 		}
 	}
 	if err == nil {

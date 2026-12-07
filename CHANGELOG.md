@@ -2,6 +2,54 @@
 
 Newest first.
 
+## v0.6.2 (2026-12-07)
+
+Fixed
+- Food lookups work again. Cronometer removed the `getFood` GWT-RPC around
+  2026-12-05 (calls answer `IncompatibleRemoteServiceException`), which
+  broke `foods get`, `foods measures`, `diary add --food`, `diary edit`
+  with `--amount`/`--unit`/`--grams`, `diary quick-add`, `repeat-items add`,
+  `foods recent` names and measures (rows showed `food <id>`),
+  `nutrition daily --exclude-group` (null totals), `diary find-food
+  --rebuild-nutrients` and `diary dupes` calorie matching. Every food lookup
+  now reads `GET /api/v3/food/{id}` with the saved web session, the route
+  the web app itself uses (and the one `foods search` already used). The
+  answer carries per-100 g nutrients, so `--exclude-group`,
+  `--rebuild-nutrients` and `diary dupes` compute from it as before.
+- A method Cronometer removed or changed is no longer reported as a stale
+  build with an `auth login to re-pin` hint. When an RPC still fails with
+  `IncompatibleRemoteServiceException` after the CLI has refreshed its pin
+  to the live build, the error names the method and says to upgrade
+  cronometer-cli (exit 5; the session is left alone). The generic
+  "policy mismatch" hint no longer suggests re-login either.
+
+Changed
+- `foods get` now also returns `source`, `default_measure_id` and
+  `nutrients_per_100g` (energy, protein, carbs, fiber, net carbs, fat,
+  sugar, sodium; null when the food has no nutrient list), and `--raw`
+  prints the upstream JSON. `measures` keeps its fields (`measure_id`,
+  `amount`, `description`, `weight_grams`). Derived measures are left out.
+- `gwt check` now reads one public database food (Water) through the food
+  lookup route when a saved web session exists, reported as `food_lookup`;
+  a failed lookup exits non-zero, so a removed food route is caught even
+  though the GWT policy file does not list method names. `--no-live` skips
+  it. `removed_rpcs` lists methods Cronometer has dropped; `getFood` is no
+  longer in the type check list or the `gwt read` allow-list (asking for it
+  explains the replacement).
+- Writes refuse a measure id that does not fit the serving's 32-bit measure
+  field: `diary add`/`edit`/`quick-add` and `water add` log the same grams
+  with the food's `g` measure instead, and refuse (nothing logged) when there
+  is none; `repeat-items add` asks for another `--unit`. Measure id 0 is
+  never used as a fallback (Cronometer drops such servings). REST measure
+  ids seen so far are 7-8 digits and are written as is.
+
+Added
+- Offline tests for the REST food parser and client (404, 401/403, login
+  page, malformed JSON, one retry on 5xx), the removed-RPC error, the
+  measure-id guard, `foods get`, the `gwt check` food lookup, and a fake
+  server whose `getFood` answers like the live service, so any remaining
+  caller fails the tests.
+
 ## v0.6.1 (2026-12-03)
 
 Changed

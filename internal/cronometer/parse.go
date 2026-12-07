@@ -391,7 +391,7 @@ type FoodMeasure struct {
 	WeightGrams float64 `json:"weight_grams"`
 }
 
-// FoodNames returns the human strings in a getFood response (food name,
+// FoodNames returns the human strings in a legacy getFood response (getFood was removed upstream 2026-12-05; kept for old captures) (food name,
 // source, measure names); useful context alongside the parsed measures.
 func FoodNames(r *Response) []string {
 	var out []string

@@ -12,7 +12,7 @@ import (
 
 // foods recent / foods frequent (v0.4.14): "log my usual X" for agents,
 // built from the web diary RPC only: getDayInfo once per day in the window
-// plus getFood once per distinct food for its name and measures. No CSV
+// plus food lookup once per distinct food for its name and measures. No CSV
 // export is used and no nutrients are read or stored.
 //
 // The output mirrors rwestergren/cronometer-api-mcp #98 get_recent_foods /
@@ -26,7 +26,7 @@ const (
 	recentDefaultDays  = 30
 	recentDefaultLimit = 25
 	recentMaxLimit     = 500
-	recentSourceNote   = "web diary RPC: getDayInfo per day + getFood per distinct food (name and measures only); 0 CSV exports; counts are servings logged in the window"
+	recentSourceNote   = "web diary RPC: getDayInfo per day + food lookup per distinct food (name and measures only); 0 CSV exports; counts are servings logged in the window"
 )
 
 // recentUse is one logged serving as foods recent sees it.
@@ -40,7 +40,7 @@ type recentUse struct {
 	Group     int64
 }
 
-// recentFood is what getFood gives the command (nothing nutritional).
+// recentFood is what the food lookup gives the command (nothing nutritional).
 type recentFood struct {
 	Name     string
 	Measures []cronometer.Measure
@@ -234,10 +234,10 @@ truncated is true when --limit cut the list (total_foods > foods_count).
 frequent ranks by count, ties in recent order. "foods frequent" is the same
 command with --sort frequent as its default.
 
-Source: getDayInfo once per day plus getFood once per distinct food (name and
-measures only). It uses no CSV export and reads or stores no nutrients, and
+Source: getDayInfo once per day plus one REST food lookup (GET
+/api/v3/food/{id}) per distinct food (name and measures only). It uses no CSV export and reads or stores no nutrients, and
 it never writes. Unlike Cronometer's own remembered-foods list (about 50 items,
-no date range), counts are true diary counts for the window. Foods getFood
+no date range), counts are true diary counts for the window. Foods the lookup
 cannot read show as "food <id>" with measure and amount null. Meal names come
 from the account's saved diary-group layout (Cronometer's default layout when
 none was read).`,
@@ -281,7 +281,7 @@ none was read).`,
 				return err
 			}
 			if dryRunOK(flags) {
-				return writeDryRun(cmd.OutOrStdout(), flags, fmt.Sprintf("getDayInfo x%d (%s..%s) + getFood per distinct food (name/measures); read-only, 0 exports (sort=%s query=%q)", len(ds), r.Start, r.End, sortBy, query))
+				return writeDryRun(cmd.OutOrStdout(), flags, fmt.Sprintf("getDayInfo x%d (%s..%s) + food lookup per distinct food (name/measures); read-only, 0 exports (sort=%s query=%q)", len(ds), r.Start, r.End, sortBy, query))
 			}
 			s, ctx, done, err := writeSetup(cmd, flags)
 			if err != nil {
@@ -323,10 +323,10 @@ none was read).`,
 				fi := recentFood{}
 				if f, ferr := s.c.Food(ctx, u.FoodID); ferr == nil {
 					fi.Known = true
-					if names := cronometer.FoodEnglishNames(f); len(names) > 0 {
+					if names := f.EnglishNames(); len(names) > 0 {
 						fi.Name = names[0]
 					}
-					fi.Measures = cronometer.FoodMeasures(f)
+					fi.Measures = f.Measures
 				} else if ExitCode(mapCronoErr(ferr)) == 4 {
 					return mapCronoErr(ferr)
 				}
