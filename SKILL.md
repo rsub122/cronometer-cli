@@ -95,7 +95,7 @@ Do not use it for:
 | `foods get <food-source-id>` | Display name, serving measures (measure id, amount, description, grams), `default_measure_id` and `nutrients_per_100g` (main macros; null when the food has no nutrient list); `--raw` prints the upstream JSON | REST `GET /api/v3/food/{id}` |
 | `diary-groups [--live]` | Diary group slots, names and the `wire_index` writes send; accounts without DGnn settings get Cronometer's default layout (Uncategorized=0, Breakfast=1 .. Snacks=4, `source: default`); `device_data` marks the DIDEVIMP group | GWT `authenticate` settings map |
 | `export <kind\|all> [--format csv\|json] [-o path]` | Raw CSV exports (servings, daily-summary, exercises, biometrics, notes) | `/export` |
-| `gwt check` | Live web-app build pins + type-signature check + `layout_drift` for decoded types, exit 5 on drift (no login) | public `cronometer.nocache.js`, `<perm>.cache.js`, `<policy>.gwt.rpc` |
+| `gwt check` | Live web-app build pins + type-signature check + `layout_drift` for decoded types; `web_build` (RPC method names vs the compiled proxy), `rpc_probes` and `rest_probes` (unauthenticated), `drift.status`; exit 5 on drift. `--unauthenticated` never reads the session | public `cronometer.nocache.js`, `<perm>.cache.js` + deferred fragments, `<policy>.gwt.rpc`, unauthenticated `/cronometer/app` and REST probes |
 
 Date flags on every ranged command: `--date YYYY-MM-DD|today|yesterday`,
 `--start`, `--end` (inclusive), or `--days N` (last N days ending today).
@@ -191,8 +191,8 @@ cronometer-cli auth status
 - Optional: `export CRONOMETER_ACCOUNT_TZ=America/New_York` so `today` /
   `yesterday` and naive timestamps match the Cronometer account calendar day
   even when the host clock is UTC (shown on `auth status` as `account_tz`).
-- If calls fail after a Cronometer deploy, run `cronometer-cli gwt check`;
-  the client also re-discovers the build once automatically on
+- If calls fail after a Cronometer deploy, run `cronometer-cli gwt check`
+  (`drift.summary` names any removed RPC or route); the client also re-discovers the build once automatically on
   `IncompatibleRemoteServiceException`.
 
 ## Agent Mode

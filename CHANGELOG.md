@@ -2,6 +2,41 @@
 
 Newest first.
 
+## v0.6.3 (2026-12-10)
+
+Added
+- Daily drift-check workflow (`.github/workflows/drift.yml`, cron 11:41 UTC
+  plus manual dispatch). It runs `gwt check --unauthenticated` with no
+  secrets and no Cronometer account, retries twice before reporting, writes a
+  job summary and a `drift-check` artifact, fails loudly on drift, and opens
+  or comments on one issue labelled `drift-check` (GITHUB_TOKEN with
+  `issues: write` only; manual runs open issues only with `open_issue`). The
+  issue is closed with a comment when the check passes again.
+- `gwt check` now catches removed or changed RPC methods and REST routes,
+  which the type-signature check could not (the policy file lists no method
+  names):
+  - `web_build`: every CronometerService method the CLI sends (reads,
+    writes and auth, 47 today) must still be in the web app's compiled RPC
+    proxy (permutation cache.js plus its deferred fragments); `missing` lists
+    the ones that are not.
+  - `rpc_probes`: each read method is sent once without cookies, with a
+    placeholder nonce and user id 0. `NotLoggedInException` means the method
+    exists; `IncompatibleRemoteServiceException` means Cronometer removed it
+    or changed its signature. Writes and logout are never sent.
+  - `rest_probes`: the food detail, food search and export routes must
+    answer 401/403 (exists, needs a session) rather than 404 (gone), the
+    login form must still carry its anticsrf field, and a control route must
+    404 so the two cases can be told apart.
+  - `drift.status` (`ok`, `drift`, `indeterminate` for network, rate limit
+    or 5xx only) and a one-line `drift.summary`; anything but `ok` exits 5.
+- `gwt check --unauthenticated`: never reads the saved session (no
+  `session_pinned`, no `food_lookup`), for CI and shared machines.
+
+Changed
+- `gwt read getNutrientInfo` explains that Cronometer removed the method
+  (IncompatibleRemoteServiceException on the current build); it is listed
+  under `removed_rpcs`. No command used it.
+
 ## v0.6.2 (2026-12-07)
 
 Fixed

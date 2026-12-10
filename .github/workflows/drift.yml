@@ -1,0 +1,122 @@
+name: Drift check
+
+# Daily check that Cronometer has not removed or changed a GWT-RPC method or
+# REST route this CLI uses. It needs no secrets and no Cronometer account:
+# `gwt check --unauthenticated` reads only the public web-app build and sends
+# unauthenticated probes (no cookies, placeholder nonce). A detected drift
+# fails the run and opens (or comments on) one issue labelled drift-check.
+
+on:
+  schedule:
+    - cron: "41 11 * * *" # daily, 11:41 UTC
+  workflow_dispatch:
+    inputs:
+      open_issue:
+        description: "Open or update the drift-check issue if drift is found"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drift-check
+  cancel-in-progress: false
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          check-latest: true
+      - name: Build
+        run: go build -o "$RUNNER_TEMP/cronometer-cli" ./cmd/cronometer-cli
+      - name: Unauthenticated drift check
+        id: check
+        run: |
+          set +e
+          # Empty home and config dirs: there is no session to read.
+          export HOME="$(mktemp -d)" CRONOMETER_HOME="$(mktemp -d)"
+          status=error
+          for attempt in 1 2 3; do
+            "$RUNNER_TEMP/cronometer-cli" gwt check --unauthenticated --json > drift.json 2> drift.err
+            code=$?
+            status="$(jq -r '.drift.status // "error"' drift.json 2>/dev/null)"
+            [ -n "$status" ] || status=error
+            echo "attempt $attempt: exit $code, drift.status $status"
+            if [ "$code" = 0 ] && [ "$status" = ok ]; then break; fi
+            # A deploy can land mid-check, and networks blip: retry before reporting.
+            [ "$attempt" = 3 ] || sleep 120
+          done
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Cronometer drift check: $status"
+            echo
+            echo '```'
+            jq -r '"permutation: \(.permutation)\npolicy: \(.policy_header)\nweb build: \(.web_build.proxy_methods) proxy methods in \(.web_build.fragments) fragments, missing: \(.web_build.missing | join(", "))\nrpc probes: \([.rpc_probes[] | select(.result == "present")] | length)/\(.rpc_probes | length) present\nrest probes: \([.rest_probes[] | "\(.name)=\(.status) \(.result)"] | join(", "))\nsummary: \(.drift.summary)"' drift.json 2>/dev/null || cat drift.err
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat drift.err >&2
+          exit 0
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: drift-check
+          path: |
+            drift.json
+            drift.err
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Open or update the drift-check issue
+        if: steps.check.outputs.status == 'drift' && (github.event_name == 'schedule' || inputs.open_issue)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "The scheduled unauthenticated drift check found that Cronometer removed or changed something this CLI uses."
+            echo
+            echo '```'
+            jq -r '.drift.summary' drift.json
+            echo '```'
+            echo
+            echo "Web build: $(jq -r '.permutation' drift.json). Run: $RUN_URL"
+            echo
+            echo "Reproduce locally: \`cronometer-cli gwt check --unauthenticated --json\`"
+          } > body.md
+          gh label create drift-check --color B60205 --description "Cronometer upstream drift" 2>/dev/null || true
+          num="$(gh issue list --state open --label drift-check --json number --jq '.[0].number // empty')"
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body-file body.md
+          else
+            gh issue create --title "Drift check: Cronometer changed an RPC or route this CLI uses" --label drift-check --body-file body.md
+          fi
+      - name: Close the drift-check issue after recovery
+        if: steps.check.outputs.status == 'ok' && (github.event_name == 'schedule' || inputs.open_issue)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          num="$(gh issue list --state open --label drift-check --json number --jq '.[0].number // empty')"
+          if [ -n "$num" ]; then
+            gh issue close "$num" --comment "Drift check passes again: $RUN_URL"
+          fi
+      - name: Fail unless the check passed
+        if: steps.check.outputs.status != 'ok'
+        env:
+          STATUS: ${{ steps.check.outputs.status }}
+        run: |
+          echo "::error title=Cronometer drift check::status $STATUS (see the job summary and the drift-check artifact)"
+          exit 1

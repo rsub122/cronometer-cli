@@ -140,10 +140,23 @@ Drop `--read-only` to allow write tools. The server also speaks streamable HTTP 
 | `repeat-items` | Recurring foods that log automatically on chosen weekdays |
 | `diary-groups` | Your diary group names and slots |
 | `export` | Cronometer's CSV exports (`servings`, `daily-summary`, `exercises`, `biometrics`, `notes`, `all`) and `budget` |
-| `gwt check` | Compare the live web-app build against the CLI's expectations, without logging in |
+| `gwt check` | Compare the live web-app build against the CLI's expectations: type signatures, RPC method names, unauthenticated RPC and REST route probes (`--unauthenticated` never touches your session) |
 | `doctor`, `which`, `agent-context` | Health check, capability lookup, and a JSON description for agents |
 
 Run `cronometer-cli <command> --help` for flags and examples.
+
+### Drift check
+
+Cronometer changes its web app without notice (it removed `getFood` in
+December 2026). `.github/workflows/drift.yml` runs
+`cronometer-cli gwt check --unauthenticated` every day with no secrets and no
+Cronometer account: it reads the public web-app build, checks that every RPC
+method the CLI sends is still in the app's compiled RPC proxy, sends each read
+method once without a session (a removed method answers
+`IncompatibleRemoteServiceException` instead of `NotLoggedInException`), and
+checks that the REST routes answer 401/403 rather than 404. A drift fails the
+run and opens or updates an issue labelled `drift-check`. Run the same check
+yourself with `cronometer-cli gwt check --unauthenticated --json`.
 
 Exit codes: 0 success, 1 other error, 2 usage error, 3 not found, 4 not logged in or session expired, 5 Cronometer error or outage, 7 export limit or rate limit reached, 10 configuration error.
 

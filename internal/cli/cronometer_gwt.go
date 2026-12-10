@@ -502,7 +502,7 @@ func newCronoGWTCmd(flags *rootFlags) *cobra.Command {
 		Short: "Inspect Cronometer's GWT-RPC build pins (no login needed)",
 		RunE:  parentNoSubcommandRunE(flags),
 	}
-	var noLive bool
+	var noLive, unauth bool
 	check := &cobra.Command{
 		Use:   "check",
 		Short: "Discover the live web-app build and confirm every RPC this CLI uses is still in its serialization policy",
@@ -520,16 +520,35 @@ The policy file does not list method names, so a removed method (getFood,
 2026-12-05) passes the type checks. When a saved web session exists, the
 command therefore also reads one public database food (Water) through the
 food detail route the CLI uses (GET /api/v3/food/{id}) and reports it under
-food_lookup; a failed lookup exits non-zero. --no-live skips it.`,
+food_lookup; a failed lookup exits non-zero. --no-live skips it.
+
+Three unauthenticated drift probes run as well (no cookies, no session):
+  web_build    every CronometerService method this CLI sends must still be
+               in the web app's compiled RPC proxy (cache.js plus deferred
+               fragments); missing lists the ones that are not.
+  rpc_probes   each read method is sent once with a placeholder nonce and
+               user id 0: NotLoggedInException means the method exists,
+               IncompatibleRemoteServiceException means it was removed or
+               its signature changed.
+  rest_probes  the REST/web routes the CLI uses must answer 401/403 (exists,
+               needs a session) rather than 404 (gone); a control route must
+               404 so the two can be told apart.
+drift.status is ok, drift (exit 5) or indeterminate (network, rate limit or
+5xx only; exit 5). --unauthenticated never reads the saved session (no
+session_pinned, no food_lookup); the scheduled drift-check workflow uses it.`,
 		Example: `  cronometer-cli gwt check
-  cronometer-cli gwt check --json`,
+  cronometer-cli gwt check --json
+  cronometer-cli gwt check --unauthenticated --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if dryRunOK(flags) {
-				return writeDryRun(cmd.OutOrStdout(), flags, "GET cronometer.nocache.js, <perm>.cache.js, <policy>.gwt.rpc; GET /api/v3/food/27536487 with the saved session unless --no-live")
+				return writeDryRun(cmd.OutOrStdout(), flags, "GET cronometer.nocache.js, <perm>.cache.js, deferredjs/<perm>/<n>.cache.js, <policy>.gwt.rpc; unauthenticated POST /cronometer/app per read RPC (placeholder nonce); unauthenticated GET of the REST routes and a control route; GET /api/v3/food/27536487 with the saved session unless --no-live or --unauthenticated")
 			}
 			ctx, cancel := boundCtx(cmd.Context(), flags)
 			defer cancel()
 			c := cronometer.New(flags.timeout, nil)
+			if testBaseURL != "" {
+				c.BaseURL = testBaseURL
+			}
 			info, err := c.DiscoverGWT(ctx)
 			if err != nil {
 				return apiErr(err)
@@ -550,16 +569,28 @@ food_lookup; a failed lookup exits non-zero. --no-live skips it.`,
 				"rpcs":             checks,
 				"session_pinned":   nil,
 				"discovered_at":    info.DiscoveredAt,
-				"note_method_name": "RPC method names are not listed in the policy file; only argument/return types are checked. food_lookup reads one food live so a removed food route is caught (getFood was removed upstream around 2026-12-05).",
+				"note_method_name": "RPC method names are not listed in the policy file. web_build checks them against the compiled RPC proxy, rpc_probes sends each read method unauthenticated, and food_lookup reads one food with the saved session (getFood was removed upstream around 2026-12-05).",
 				"removed_rpcs":     cronometer.RemovedRPCs,
 			}
-			foodLookup, lookupErr := gwtCheckFoodLookup(ctx, flags, noLive)
-			out["food_lookup"] = foodLookup
-			if path, err := cronoSessionPath(); err == nil {
-				if sess, err := cronometer.LoadSession(path); err == nil {
-					out["session_pinned"] = map[string]any{
-						"permutation": sess.GWT.Permutation, "policy_header": sess.GWT.PolicyHeader,
-						"matches_live": sess.GWT.Permutation == info.Permutation && sess.GWT.PolicyHeader == info.PolicyHeader,
+			build := c.CheckWebBuild(ctx, info.Permutation)
+			rpcProbes := c.ProbeRPCs(ctx, info)
+			routeProbes := c.ProbeRoutes(ctx)
+			status := cronometer.DriftStatus(build, rpcProbes, routeProbes)
+			out["web_build"] = build
+			out["rpc_probes"] = rpcProbes
+			out["rest_probes"] = routeProbes
+			out["drift"] = driftSummary(status, build, rpcProbes, routeProbes)
+			var lookupErr error
+			if unauth {
+				out["food_lookup"] = map[string]any{"route": "GET /api/v3/food/{id}", "food_id": gwtCheckFoodID, "ok": nil, "skipped": "--unauthenticated"}
+			} else {
+				out["food_lookup"], lookupErr = gwtCheckFoodLookup(ctx, flags, noLive)
+				if path, err := cronoSessionPath(); err == nil {
+					if sess, err := cronometer.LoadSession(path); err == nil {
+						out["session_pinned"] = map[string]any{
+							"permutation": sess.GWT.Permutation, "policy_header": sess.GWT.PolicyHeader,
+							"matches_live": sess.GWT.Permutation == info.Permutation && sess.GWT.PolicyHeader == info.PolicyHeader,
+						}
 					}
 				}
 			}
@@ -568,6 +599,9 @@ food_lookup; a failed lookup exits non-zero. --no-live skips it.`,
 			}
 			if lookupErr != nil {
 				return lookupErr
+			}
+			if status != "ok" {
+				return apiErr(fmt.Errorf("drift check %s: %s", status, out["drift"].(map[string]any)["summary"]))
 			}
 			if !allOK {
 				return apiErr(fmt.Errorf("one or more RPC type signatures are missing from the live policy"))
@@ -579,8 +613,35 @@ food_lookup; a failed lookup exits non-zero. --no-live skips it.`,
 		},
 	}
 	check.Flags().BoolVar(&noLive, "no-live", false, "Skip the live food lookup (food_lookup) that uses the saved web session")
+	check.Flags().BoolVar(&unauth, "unauthenticated", false, "Never read the saved session: run only the public checks and unauthenticated drift probes (for CI)")
 	cmd.AddCommand(annotateRead(check), newGWTReadAnyCmd(flags))
 	return cmd
+}
+
+// driftSummary lists what the unauthenticated probes found, in one line.
+func driftSummary(status string, build cronometer.WebBuildCheck, rpcs []cronometer.RPCProbe, routes []cronometer.RouteProbe) map[string]any {
+	var parts []string
+	if len(build.Missing) > 0 {
+		parts = append(parts, "methods missing from the web build: "+strings.Join(build.Missing, ", "))
+	}
+	if build.Error != "" {
+		parts = append(parts, "web build: "+build.Error)
+	}
+	for _, p := range rpcs {
+		if p.Result != "present" {
+			parts = append(parts, fmt.Sprintf("RPC %s: %s (%s)", p.Method, p.Result, p.Detail))
+		}
+	}
+	for _, p := range routes {
+		if !p.OK {
+			parts = append(parts, fmt.Sprintf("%s %s: %s (HTTP %d, expected %s)", p.Name, p.Route, p.Result, p.Status, p.Expect))
+		}
+	}
+	summary := "no drift"
+	if len(parts) > 0 {
+		summary = strings.Join(parts, "; ")
+	}
+	return map[string]any{"status": status, "summary": summary}
 }
 
 // gwtCheckFoodID is the food gwt check reads live: CRDB "Water", the food
