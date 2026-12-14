@@ -28,6 +28,12 @@ Fixed
 - `recipes create --help` no longer shows the removed `--cooked-weight-g`
   flag in its example.
 
+Security
+- Go toolchain `go1.27.4` -> `go1.27.5` (standard library advisories
+  GO-2026-7052, GO-2026-7051, GO-2026-7049, GO-2026-7038, which made the CI
+  govulncheck step fail) and `golang.org/x/net` v0.62.0 -> v0.64.0 (with
+  x/sys, x/text and x/crypto updated by `go mod tidy`).
+
 ## v0.6.3 (2026-12-10)
 
 Added
