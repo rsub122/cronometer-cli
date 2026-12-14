@@ -624,7 +624,7 @@ measure); edit recipes in the app. Needs 'auth mobile-login'; deletes also need
 	create := &cobra.Command{
 		Use:   "create",
 		Short: "Create a recipe from ingredients (mobile get_foods + add_food)",
-		Example: `  cronometer-cli recipes create --name "Chili" --ingredient 123:500 --ingredient 456:400 --cooked-weight-g 800 --serving-g 200
+		Example: `  cronometer-cli recipes create --name "Chili" --ingredient 123:500 --ingredient 456:400 --serving-g 200
   cronometer-cli recipes create --name "Oats" --ingredient 123:40 --dry-run --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			list, err := parseIngredients(ings)

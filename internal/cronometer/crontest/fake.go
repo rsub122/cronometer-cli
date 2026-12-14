@@ -424,6 +424,9 @@ type Fake struct {
 	// Totals is what getTotalNutrients returns per day (nutrient id ->
 	// amount); the serving count comes from Days.
 	Totals map[string]map[int64]float64
+	// RangeAverages makes a multi-day getTotalNutrients answer the average
+	// of Totals over every calendar day of the range (live behaviour).
+	RangeAverages bool
 	// Exports records each GET /export generate= value; ExportStatus, when
 	// set, is the HTTP status /export answers with; ExportCSV overrides the
 	// CSV per generate value.
@@ -436,6 +439,11 @@ var readMethods = map[string]bool{"authenticate": true, "getDayInfo": true, "get
 	"findMyFoods": true, "getMetrics": true, "getUserFastsForRange": true, "getUserFasts": true, "getFastingStats": true, "getMacroTargetTemplate": true, "getDaysTargetTemplate": true, "getCalendarInfo": true, "getTotalNutrients": true}
 
 func day(o any) string { return cronometer.DayString(o) }
+
+func nextDay(d cronometer.Date) cronometer.Date {
+	t := time.Date(d.Y, time.Month(d.M), d.D, 0, 0, 0, 0, time.UTC).AddDate(0, 0, 1)
+	return cronometer.Date{Y: t.Year(), M: int(t.Month()), D: t.Day()}
+}
 
 func dayObj(s string) Obj {
 	d, _ := cronometer.ParseDate(s)
@@ -799,6 +807,20 @@ func (f *Fake) handle(w http.ResponseWriter, req *Request) (string, error) {
 		var totals map[int64]float64
 		if a1 == a2 {
 			totals = f.Totals[a1]
+		} else if f.RangeAverages {
+			// Live (2026-12-14): a range answers the per-day average over
+			// every calendar day of the range, empty days included.
+			totals = map[int64]float64{}
+			n := 0
+			for d, _ := cronometer.ParseDate(a1); d.String() <= a2; d = nextDay(d) {
+				n++
+				for id, v := range f.Totals[d.String()] {
+					totals[id] += v
+				}
+			}
+			for id := range totals {
+				totals[id] /= float64(n)
+			}
 		}
 		return TotalNutrientsResponse(a2, count, totals), nil
 	case "copyDay":

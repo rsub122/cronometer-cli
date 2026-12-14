@@ -2,6 +2,32 @@
 
 Newest first.
 
+## v0.6.4 (2026-12-14)
+
+Added
+- `wrapped --year YYYY` (alias `year-review`): a year in review ("Cronometer
+  Wrapped") from read calls only, with 0 CSV exports and nothing cached on
+  disk. It reports days with food logged, completed and exercise days, the
+  longest and the current logging streak, year totals and averages (energy,
+  protein, carbs, net carbs, fat, fiber, servings), the highest and lowest
+  calorie days, top foods by servings and by days logged with total grams
+  (liters for drinks), top sources of calories, protein, carbs and fat by
+  share, completed fasts, first and last weight, and a month-by-month trend.
+  Output is a markdown card by default (`--plain` prints the same text),
+  `--json` gives the full data, `--csv` is refused. `--top N`, `--no-foods`,
+  `--no-day-extremes`, `--no-weight` and `--no-fasts` trim it, and
+  `--max-calls N` (default 1500) caps the reads: sections not reached are
+  listed in `calls.skipped_sections`. `top_foods.calorie_check` compares the
+  per-food calories rebuilt from the food lookup with the year's day totals.
+- MCP tool `year_review` (the `wrapped` alias is hidden from MCP). It is
+  read-only, so `--read-only` serves it: 82 tools in total, 39 read-only.
+- crontest fake: `RangeAverages` makes a multi-day `getTotalNutrients` answer
+  the per-calendar-day average, as the live service does.
+
+Fixed
+- `recipes create --help` no longer shows the removed `--cooked-weight-g`
+  flag in its example.
+
 ## v0.6.3 (2026-12-10)
 
 Added

@@ -45,6 +45,8 @@ Add --agent to any command for JSON output + non-interactive mode.
 			newCronoWaterCmd(flags),
 			newCronoDiaryGroupsCmd(flags),
 			newCronoGWTCmd(flags),
+			newWrappedCmd(flags, "wrapped"),
+			newWrappedCmd(flags, "year-review"),
 		} {
 			addNovelCommandIfAbsent(root, c)
 		}

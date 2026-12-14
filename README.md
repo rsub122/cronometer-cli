@@ -131,6 +131,7 @@ Drop `--read-only` to allow write tools. The server also speaks streamable HTTP 
 | `diary` | Read the food log (`day`, `find-food`, `dupes`) and write it (`add`, `quick-add`, `edit`, `delete`, `copy-day`, `copy-meal`, `clear`, `complete`) |
 | `nutrition` | `daily` (also as a `dailysummary.csv`-compatible file with `--format cronometer-csv`, and without a diary group via `--exclude-group`), `totals`, `remaining`, `vs-targets` |
 | `foods` | `search`, `get`, `measures`, `recent`/`frequent`, `mine`, `custom`, `delete` |
+| `wrapped` (alias `year-review`) | Year in review (`wrapped --year 2026`): days logged and streaks, totals and averages, highest and lowest days, top foods by count, days logged and share of calories and macros, fasts, first and last weight, monthly trend. Read-only, 0 exports; `--json` for the data, `--max-calls` caps the reads. MCP tool `year_review` |
 | `recipes` | `list`, `show`, `create`, `delete` |
 | `water` | Show and log water |
 | `biometrics` | `list`, `recent`, `metrics`, `add`, `edit`, `delete` |
@@ -144,6 +145,16 @@ Drop `--read-only` to allow write tools. The server also speaks streamable HTTP 
 | `doctor`, `which`, `agent-context` | Health check, capability lookup, and a JSON description for agents |
 
 Run `cronometer-cli <command> --help` for flags and examples.
+
+### Year in review
+
+```sh
+cronometer-cli wrapped --year 2026            # markdown card
+cronometer-cli wrapped --year 2026 --json     # all the numbers
+cronometer-cli wrapped --year 2026 --top 10 --no-weight --max-calls 600
+```
+
+`wrapped` uses only read calls (`getCalendarInfo` once, `getTotalNutrients` once per month and once per logged day for the highest and lowest days, `getDayInfo` once per logged day, one REST lookup per distinct food, plus fasts and weight), so it spends none of Cronometer's daily exports and caches nothing on disk. A full year of daily logging is about 365 days x 2 + 60 calls, paced at about 4 requests a second, so it takes a few minutes; `--max-calls` (default 1500) stops early and lists the sections it skipped. Top-food shares are rebuilt from each food's per-100 g nutrients, and the `top_foods.calorie_check` field compares them with the year's day totals.
 
 ### Drift check
 
