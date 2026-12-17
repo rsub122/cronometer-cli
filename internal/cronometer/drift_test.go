@@ -160,7 +160,7 @@ func TestProbesHealthy(t *testing.T) {
 		t.Fatalf("only %d RPC probes", len(rpcs))
 	}
 	for _, p := range rpcs {
-		if p.Method == "logout" || p.Method == "getFood" || p.Method == "getNutrientInfo" {
+		if p.Method == "logout" || p.Method == "getFood" || p.Method == "getNutrientInfo" || p.Method == "getRecentExercises" {
 			t.Fatalf("probed %s", p.Method)
 		}
 		if cronometer.UsedRPCs()[p.Method] == "write" {
@@ -232,5 +232,48 @@ func TestUsedRPCsCoversSource(t *testing.T) {
 	}
 	if n < 20 {
 		t.Fatalf("only %d methods found in source", n)
+	}
+}
+
+// getRecentExercises was removed by Cronometer by 2026-12-15: it is listed
+// in RemovedRPCs, off the gwt read allow-list, and not in KnownNotInWebBuild.
+func TestRecentExercisesIsRemoved(t *testing.T) {
+	if _, ok := cronometer.RemovedRPCs["getRecentExercises"]; !ok {
+		t.Fatal("getRecentExercises is not in RemovedRPCs")
+	}
+	for _, m := range cronometer.ReadMethods {
+		if m == "getRecentExercises" {
+			t.Fatal("getRecentExercises is still allow-listed for gwt read")
+		}
+	}
+	if _, ok := cronometer.KnownNotInWebBuild["getRecentExercises"]; ok {
+		t.Fatal("getRecentExercises is still in KnownNotInWebBuild")
+	}
+	c := cronometer.New(time.Second, &cronometer.Session{UserID: "1", Cookies: map[string]string{}})
+	_, err := c.ReadRPC("getRecentExercises", nil)
+	if err == nil || !strings.Contains(err.Error(), "no longer a Cronometer RPC") || !strings.Contains(err.Error(), "exercises export") {
+		t.Fatalf("getRecentExercises read: %v", err)
+	}
+}
+
+// A removed RPC that the fake server still answers as removed must not make
+// the drift status fail, because it is no longer probed.
+func TestProbesSkipRemovedRecentExercises(t *testing.T) {
+	d := crontest.NewDriftServer(t)
+	d.RemovedRPCs["getRecentExercises"] = true
+	d.NotInBuild["getRecentExercises"] = true
+	_, rpcs, _, status := probeAll(t, d)
+	if status != "ok" {
+		t.Fatalf("status %s", status)
+	}
+	for _, p := range rpcs {
+		if p.Method == "getRecentExercises" {
+			t.Fatal("probed removed getRecentExercises")
+		}
+	}
+	for _, body := range d.RPCBodies {
+		if strings.Contains(body, "|getRecentExercises|") {
+			t.Fatal("sent getRecentExercises")
+		}
 	}
 }

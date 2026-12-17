@@ -61,9 +61,12 @@ func UsedRPCs() map[string]string {
 // CronometerService proxy no longer references while the server still
 // answers them (checked with an unauthenticated probe and a live read). Any
 // other used method missing from the proxy is reported as drift.
-var KnownNotInWebBuild = map[string]string{
-	"getRecentExercises": "not referenced by the web app since at least 2026-12-10; the server still answers it",
-}
+//
+// getRecentExercises was listed here on 2026-12-10 (absent from the web
+// build, still answered by the server). Cronometer removed it from the
+// server by 2026-12-15, so it left the gwt read allow-list and is recorded
+// in RemovedRPCs instead; it is no longer probed.
+var KnownNotInWebBuild = map[string]string{}
 
 var (
 	jsStrDefRe   = regexp.MustCompile(`(?:^|[^A-Za-z0-9_$])([A-Za-z_$][A-Za-z0-9_$]*)='([A-Za-z0-9_]*)'`)

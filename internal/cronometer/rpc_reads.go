@@ -74,7 +74,7 @@ func (c *Client) ReadRPC(method string, args map[string]string) (*RPC, error) {
 			return nil, err
 		}
 		return NewRPC(method, tString, "I", tDay).Nonce().Int(u).DayObj(y, m, d), nil
-	case "getRecentExercises", "getDrinkingWater":
+	case "getDrinkingWater":
 		return NewRPC(method, tString).Nonce(), nil
 	case "findMyFoods", "getMetrics", "getCompleteUserDefaults":
 		return NewRPC(method, tString, "I").Nonce().Int(u), nil
@@ -118,7 +118,7 @@ func (c *Client) ReadRPC(method string, args map[string]string) (*RPC, error) {
 }
 
 // ReadMethods is the allow-list for `gwt read`.
-var ReadMethods = []string{"getDayInfo", "getServings", "getCalendarInfo", "getDaysTargetTemplate", "getRecentExercises",
+var ReadMethods = []string{"getDayInfo", "getServings", "getCalendarInfo", "getDaysTargetTemplate",
 	"getDrinkingWater", "findMyFoods", "getMetrics", "getCompleteUserDefaults", "getTarget",
 	"getMacroTargetTemplate", "getUserFastsForRange", "getRepeatedItems", "getUserFasts", "getFastingStats",
 	"getAllMacroSchedules", "getMacroTargetTemplates", "getRecentBiometrics", "getTotalNutrients"}
@@ -126,6 +126,7 @@ var ReadMethods = []string{"getDayInfo", "getServings", "getCalendarInfo", "getD
 // RemovedRPCs are CronometerService methods Cronometer has removed, with
 // what replaced them. Calling one answers IncompatibleRemoteServiceException.
 var RemovedRPCs = map[string]string{
-	"getFood":         "removed by Cronometer around 2026-12-05; food details now come from REST GET /api/v3/food/{id} (cronometer-cli foods get <id>)",
-	"getNutrientInfo": "removed by Cronometer by 2026-12-10 (IncompatibleRemoteServiceException); only gwt read exposed it, no command used it",
+	"getFood":            "removed by Cronometer around 2026-12-05; food details now come from REST GET /api/v3/food/{id} (cronometer-cli foods get <id>)",
+	"getNutrientInfo":    "removed by Cronometer by 2026-12-10 (IncompatibleRemoteServiceException); only gwt read exposed it, no command used it",
+	"getRecentExercises": "removed by Cronometer by 2026-12-15 (IncompatibleRemoteServiceException); only gwt read exposed it, no command used it; 'exercises' reads the exercises export",
 }

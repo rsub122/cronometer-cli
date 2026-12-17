@@ -88,3 +88,36 @@ func TestGWTReadRefusesRemovedNutrientInfo(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, out)
 	}
 }
+
+func TestGWTReadRefusesRemovedRecentExercises(t *testing.T) {
+	setupFake(t)
+	out, code := runCLI(t, "gwt", "read", "getRecentExercises")
+	if code == 0 || !strings.Contains(out, "no longer a Cronometer RPC") || !strings.Contains(out, "exercises export") {
+		t.Fatalf("exit %d: %s", code, out)
+	}
+}
+
+// The fake upstream answers getRecentExercises as removed, like Cronometer
+// since 2026-12-15; the check must still pass.
+func TestGWTCheckUnauthenticatedRemovedRecentExercises(t *testing.T) {
+	d := setupDrift(t)
+	d.RemovedRPCs["getRecentExercises"] = true
+	d.NotInBuild["getRecentExercises"] = true
+	out, errOut, code := runCLIStreams(t, "gwt", "check", "--unauthenticated", "--json")
+	if code != 0 {
+		t.Fatalf("exit %d: %s%s", code, out, errOut)
+	}
+	var m map[string]any
+	if err := json.Unmarshal([]byte(out), &m); err != nil {
+		t.Fatalf("not JSON: %s", out)
+	}
+	if dr, _ := m["drift"].(map[string]any); dr["status"] != "ok" {
+		t.Fatalf("drift: %v", m["drift"])
+	}
+	if rr, _ := m["removed_rpcs"].(map[string]any); rr["getRecentExercises"] == nil {
+		t.Fatalf("removed_rpcs: %v", m["removed_rpcs"])
+	}
+	if strings.Contains(strings.Join(d.RPCBodies, "\n"), "|getRecentExercises|") {
+		t.Fatal("sent getRecentExercises")
+	}
+}

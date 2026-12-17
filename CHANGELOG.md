@@ -2,6 +2,21 @@
 
 Newest first.
 
+## v0.6.5 (2026-12-17)
+
+Fixed
+- Drift check: Cronometer removed the GWT-RPC method `getRecentExercises`
+  from the server by 2026-12-15, so the scheduled unauthenticated drift check
+  failed on it (issue #1). It is now recorded as removed under `removed_rpcs`
+  and is no longer probed, so `gwt check` and `gwt check --unauthenticated`
+  no longer report drift for it (it left `web_build.known_absent`, which is
+  now `{}`).
+- `gwt read getRecentExercises` now says the method is no longer a Cronometer
+  RPC (removed by Cronometer by 2026-12-15) and exits 2, instead of the
+  removed-or-changed message.
+- `exercises` is unaffected: it reads the exercises export and never used
+  `getRecentExercises`.
+
 ## v0.6.4 (2026-12-14)
 
 Added
