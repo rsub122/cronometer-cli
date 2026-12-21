@@ -156,6 +156,43 @@ cronometer-cli wrapped --year 2026 --top 10 --no-weight --max-calls 600
 
 `wrapped` uses only read calls (`getCalendarInfo` once, `getTotalNutrients` once per month and once per logged day for the highest and lowest days, `getDayInfo` once per logged day, one REST lookup per distinct food, plus fasts and weight), so it spends none of Cronometer's daily exports and caches nothing on disk. A full year of daily logging is about 365 days x 2 + 60 calls, paced at about 4 requests a second, so it takes a few minutes; `--max-calls` (default 1500) stops early and lists the sections it skipped. Top-food shares are rebuilt from each food's per-100 g nutrients, and the `top_foods.calorie_check` field compares them with the year's day totals.
 
+### Food history: diary find-food
+
+`diary find-food [query]` ranks the foods whose names contain the query by how
+often they were logged in a date range (one servings export). Since v0.6.6 it
+also has food-history views, all from the same single servings export:
+
+- `--by-day`: each matching logged entry, with day, meal group, food, amount,
+  and grams (only when the amount is a weight).
+- `--group <meal>`: keep only one meal: `breakfast`, `lunch`, `dinner`,
+  `snacks` (or `snack`), `supplements`, `uncategorized`, or any diary group
+  name (case-insensitive). `supplements` also matches foods whose category is
+  Supplements. On its own, `--group` shows the usual ranking for that meal.
+- `--variants`: the matches broken down by food name and brand, with count,
+  days, share of matches, first and last day, and grams.
+- `--trend week|month`: how often it was logged per ISO week (Monday start) or
+  per month; periods with no matches are kept.
+- `--compare previous`: the window compared with the window of the same length
+  right before it (the one export covers both).
+
+```sh
+cronometer-cli diary find-food chicken --days 30 --by-day
+cronometer-cli diary find-food eggs --days 60 --group breakfast --trend week
+cronometer-cli diary find-food oats --days 90 --variants
+cronometer-cli diary find-food yogurt --days 30 --compare previous --json
+```
+
+`--limit` caps the ranking and `--variants`; `--by-day` entries and `--trend`
+periods are not limited. A single view (`--by-day`, `--variants` or `--trend`
+alone) prints its rows. `--group` alone, `--compare` alone, or any combination
+of views prints one report with a `summary` plus `foods`, `entries`,
+`variants`, `trend` and `compare` for the parts requested. Use `--json` for
+these reports (piped output and the MCP tool `diary_find_food` already return
+JSON); `--csv` and `--plain` work for single views, and for `--compare` alone.
+The new views cannot be combined with `--rebuild-nutrients`. The MCP tool
+`diary_find_food` takes the same options as `by-day`, `group`, `variants`,
+`trend` and `compare`, and stays read-only.
+
 ### Drift check
 
 Cronometer changes its web app without notice (it removed `getFood` in

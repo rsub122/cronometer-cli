@@ -2,6 +2,26 @@
 
 Newest first.
 
+## v0.6.6 (2026-12-21)
+
+Added
+- `diary find-food` food-history views, all from the same single servings
+  export: `--by-day` (each matching logged entry: day, meal group, food,
+  amount, grams when the amount is a weight), `--group <meal>` (breakfast,
+  lunch, dinner, snacks, supplements, uncategorized, or any diary group name;
+  supplements also matches the Supplements food category), `--variants`
+  (matches by food name and brand with share of matches), `--trend week|month`
+  (counts per period, empty periods kept) and `--compare previous` (the window
+  compared with the same-length window right before it).
+- One view alone prints its rows; `--group` alone, `--compare` alone or
+  several views print one report (`summary` plus the requested parts). Use
+  `--json` for reports. `--limit` applies to the ranking and `--variants`.
+- The MCP tool `diary_find_food` takes the same options (`by-day`, `group`,
+  `variants`, `trend`, `compare`) and stays read-only.
+- Invalid values (`--trend` other than week/month, `--compare` other than
+  previous, empty values) exit 2. The new views cannot be combined with
+  `--rebuild-nutrients` (exit 2).
+
 ## v0.6.5 (2026-12-17)
 
 Fixed

@@ -284,6 +284,7 @@ func newDiaryFindFoodCmd(flags *rootFlags) *cobra.Command {
 	var df dateFlags
 	var limit int
 	var rebuild, noVerify bool
+	var v2 findFoodV2
 	cmd := &cobra.Command{
 		Use:   "find-food [query]",
 		Short: "Search diary history for a food and show how often you logged it",
@@ -301,11 +302,25 @@ It then checks each day's rebuilt kcal (all foods) against the day totals
 (getTotalNutrients for ranges of 90 days or less, 0 exports; else one
 daily-summary export) and prints the result on stderr; --no-verify skips that.
 Rebuilt food names are the food lookup's English names, which can differ slightly from
-the export's names.`,
+the export's names.
+
+Food-history views (v0.6.6, same single servings export): --by-day lists each
+matching logged entry (day, meal group, food, amount, grams when the amount is
+a weight), --group <meal> keeps only one meal (breakfast, lunch, dinner,
+snacks, supplements, uncategorized, or any diary group name), --variants
+breaks the matches down by food name and brand, --trend week|month shows how
+often it was logged per period (empty periods kept), and --compare previous
+compares the window with the window of the same length right before it. With
+--group alone the usual ranking is shown for that meal. These views cannot be
+combined with --rebuild-nutrients.`,
 		Example: `  cronometer-cli diary find-food chicken --days 30
   cronometer-cli diary find-food yogurt --start 2026-01-01 --end 2026-03-31 --json
   cronometer-cli diary find-food --days 90 --limit 20
-  cronometer-cli diary find-food banana --days 14 --rebuild-nutrients --json`,
+  cronometer-cli diary find-food banana --days 14 --rebuild-nutrients --json
+  cronometer-cli diary find-food chicken --days 30 --by-day
+  cronometer-cli diary find-food eggs --days 60 --group breakfast --trend week
+  cronometer-cli diary find-food yogurt --days 30 --compare previous --json
+  cronometer-cli diary find-food oats --days 90 --variants`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			q := ""
@@ -321,6 +336,9 @@ the export's names.`,
 			r, err := df.resolveAccount()
 			if err != nil {
 				return err
+			}
+			if v2.active() {
+				return runFindFoodV2(cmd, flags, &v2, q, limit, rebuild, r)
 			}
 			defaults := []string{"food_name", "count", "days", "first_day", "last_day", "energy_kcal_total", "protein_g_total"}
 			if rebuild {
@@ -376,9 +394,10 @@ the export's names.`,
 		},
 	}
 	addDateFlags(cmd, &df)
-	cmd.Flags().IntVar(&limit, "limit", 25, "Max foods to return (highest count first)")
+	cmd.Flags().IntVar(&limit, "limit", 25, "Max foods to return in the ranking and in --variants (highest count first); --by-day entries and --trend periods are not limited")
 	cmd.Flags().BoolVar(&rebuild, "rebuild-nutrients", false, "Rebuild per-food kcal/protein from getDayInfo + food lookup instead of the servings export (max 93 days)")
 	cmd.Flags().BoolVar(&noVerify, "no-verify", false, "With --rebuild-nutrients, skip the check against day totals (getTotalNutrients for <= 90 days, else one daily-summary export)")
+	v2.addFlags(cmd)
 	return annotateRead(cmd)
 }
 
