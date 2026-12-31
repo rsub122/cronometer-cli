@@ -277,3 +277,39 @@ func TestProbesSkipRemovedRecentExercises(t *testing.T) {
 		}
 	}
 }
+
+// deleteFood left Cronometer's web build by 2026-12-31 (issue #2). The CLI
+// retires foods with retireFood instead, so deleteFood is recorded in
+// RemovedRPCs, is no longer a used write, and a web build without it is ok.
+func TestDeleteFoodReplacedByRetireFood(t *testing.T) {
+	if why, ok := cronometer.RemovedRPCs["deleteFood"]; !ok || !strings.Contains(why, "retireFood") {
+		t.Fatalf("deleteFood RemovedRPCs note: %q", why)
+	}
+	used := cronometer.UsedRPCs()
+	if _, ok := used["deleteFood"]; ok {
+		t.Fatal("deleteFood is still a used RPC")
+	}
+	if used["retireFood"] != "write" {
+		t.Fatalf("retireFood = %q, want write", used["retireFood"])
+	}
+	if _, ok := cronometer.KnownNotInWebBuild["deleteFood"]; ok {
+		t.Fatal("deleteFood is in KnownNotInWebBuild")
+	}
+	d := crontest.NewDriftServer(t)
+	d.NotInBuild["deleteFood"] = true
+	wb, _, _, status := probeAll(t, d)
+	if status != "ok" {
+		t.Fatalf("status %s: %+v", status, wb)
+	}
+	for _, body := range d.RPCBodies {
+		if strings.Contains(body, "|deleteFood|") || strings.Contains(body, "|retireFood|") {
+			t.Fatalf("probe sent a food write: %s", body)
+		}
+	}
+	// A web build that drops retireFood is drift.
+	d2 := crontest.NewDriftServer(t)
+	d2.NotInBuild["retireFood"] = true
+	if _, _, _, status := probeAll(t, d2); status == "ok" {
+		t.Fatal("missing retireFood was not reported")
+	}
+}

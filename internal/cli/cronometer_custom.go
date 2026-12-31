@@ -1,8 +1,9 @@
 package cli
 
 // foods custom … and recipes … on the Cronometer mobile API session
-// (auth mobile-login). Deletes use the web app's deleteFood RPC, because the
-// mobile API has no known delete route.
+// (auth mobile-login). Removal uses the web app's retireFood RPC on the
+// 'auth login' session (the web app dropped deleteFood by 2026-12-31), and
+// the ownership check reads the web findMyFoods list behind 'foods mine'.
 
 import (
 	"context"
@@ -368,13 +369,13 @@ func editFoodDoc(cur map[string]any, in cronometer.CustomFoodInput) map[string]a
 func newFoodsCustomCmd(flags *rootFlags) *cobra.Command {
 	parent := &cobra.Command{
 		Use:   "custom",
-		Short: "Create, edit, show, delete, or list your custom foods (mobile API session; see auth mobile-login)",
+		Short: "Create, edit, show, retire, or list your custom foods (mobile API session; see auth mobile-login)",
 		Long: `Custom foods are written through Cronometer's mobile API, so run
 'cronometer-cli auth mobile-login' once first. Nutrition flags are per
-serving; Cronometer stores them per 100 g. Deletes go through the web app's
-deleteFood call on the 'auth login' session. CRONOMETER_READ_ONLY=1 refuses
-every write. New foods also get g and oz measures so they can be recipe
-ingredients. Cronometer renames the first serving label to "serving" (e.g.
+serving; Cronometer stores them per 100 g. Retire (alias delete) goes
+through the web app's retireFood call on the 'auth login' session only.
+CRONOMETER_READ_ONLY=1 refuses every write. New foods also get g and oz
+measures so they can be recipe ingredients. Cronometer renames the first serving label to "serving" (e.g.
 "1 serving" is stored as "serving"); the gram weight is kept.`,
 		RunE: parentNoSubcommandRunE(flags),
 	}
@@ -503,14 +504,17 @@ ingredients. Cronometer renames the first serving label to "serving" (e.g.
 	ef.bind(edit)
 
 	del := &cobra.Command{
-		Use:   "delete <food-id>",
-		Short: "Delete one of your custom foods (needs --yes; web deleteFood)",
-		Long: `Only ids listed by 'foods custom list' are accepted. Uses the web app's
-deleteFood call, so the 'auth login' session must be live too. Diary entries
-that used the food are not removed.`,
-		Example: `  cronometer-cli foods custom delete <food-id> --yes`,
+		Use:     "retire <food-id>",
+		Aliases: []string{"delete"},
+		Short:   "Retire one of your custom foods (needs --yes; web retireFood; alias: delete)",
+		Long: `Retires the food the way Cronometer's web app removes it: it leaves your
+food list ('foods mine'), while diary entries, recipes and repeat items that
+already use it are kept. Only your own custom foods (web findMyFoods, the list
+behind 'foods mine') are accepted. Needs only the 'auth login' web session.
+'delete' is kept as an alias and also retires.`,
+		Example: `  cronometer-cli foods custom retire <food-id> --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return deleteMine(cmd, flags, args, "food")
+			return retireMine(cmd, flags, args, "food")
 		},
 	}
 	parent.AddCommand(annotateRead(list), newShowCmd(flags, "food"), create, edit, del)
@@ -537,7 +541,33 @@ func listMine(cmd *cobra.Command, flags *rootFlags, kind string) error {
 	return emitCrono(cmd, flags, nonNil(foods), nil)
 }
 
-func deleteMine(cmd *cobra.Command, flags *rootFlags, args []string, kind string) error {
+// findMineWeb looks id up in the web findMyFoods list (the list behind
+// 'foods mine'). kind "" accepts a food or a recipe.
+func findMineWeb(ctx context.Context, s *cronoSession, id int64, kind string) (*cronometer.MyFood, error) {
+	fs, err := s.c.MyFoods(ctx)
+	if err != nil {
+		return nil, mapCronoErr(err)
+	}
+	for i := range fs {
+		if fs[i].ID != id {
+			continue
+		}
+		if kind != "" && fs[i].Type != kind {
+			return nil, notFoundErr(fmt.Errorf("%d is your %s, not a %s (see foods mine)", id, fs[i].Type, kind))
+		}
+		return &fs[i], nil
+	}
+	if kind == "" {
+		return nil, notFoundErr(fmt.Errorf("food %d is not one of your custom foods/recipes (see foods mine)", id))
+	}
+	return nil, notFoundErr(fmt.Errorf("%d is not one of your custom %ss (see foods mine)", id, kind))
+}
+
+// retireMine retires one of your own custom foods/recipes with the web
+// app's retireFood(nonce, id, 0), after checking id against the web
+// findMyFoods list, and reads that list again to confirm it is gone.
+// kind "" accepts a food or a recipe.
+func retireMine(cmd *cobra.Command, flags *rootFlags, args []string, kind string) error {
 	if len(args) != 1 {
 		return cmd.Help()
 	}
@@ -545,36 +575,35 @@ func deleteMine(cmd *cobra.Command, flags *rootFlags, args []string, kind string
 	if err != nil {
 		return usageErr(fmt.Errorf("id must be numeric"))
 	}
+	what := kind
+	if what == "" {
+		what = "food"
+	}
 	if flags.dryRun {
-		return writeDryRun(cmd.OutOrStdout(), flags, fmt.Sprintf("check %d is your %s (get_myfoods), then web deleteFood %d", id, kind, id))
+		return writeDryRun(cmd.OutOrStdout(), flags, fmt.Sprintf("check %d is your %s (web findMyFoods), then web retireFood %d (no replacement)", id, what, id))
 	}
-	if err := refuseReadOnly(kind + " delete"); err != nil {
+	if err := refuseReadOnly(what + " retire"); err != nil {
 		return err
 	}
-	mc, err := openMobile(flags)
-	if err != nil {
-		return err
-	}
-	ctx, cancel := boundCtx(cmd.Context(), flags)
-	defer cancel()
-	hit, err := findMine(ctx, mc, id, kind)
-	if err != nil {
-		return err
-	}
-	if err := requireYes(cmd, flags, fmt.Sprintf("delete your %s %q (%d)", kind, hit.Name, id)); err != nil {
-		return err
-	}
-	s, wctx, done, err := writeSetup(cmd, flags)
+	s, ctx, done, err := writeSetup(cmd, flags)
 	if err != nil {
 		return err
 	}
 	defer done()
-	if _, sent, err := sendWrite(cmd, flags, s, wctx, cronometer.DeleteFoodRPC(id)); err != nil || !sent {
+	hit, err := findMineWeb(ctx, s, id, kind)
+	if err != nil {
 		return err
 	}
-	out := map[string]any{"action": kind + ".delete", "deleted": []int64{id}, "name": hit.Name}
-	if _, err := findMine(ctx, mc, id, kind); err == nil {
-		out["warning"] = "still listed by get_myfoods after deleteFood"
+	if err := requireYes(cmd, flags, fmt.Sprintf("retire your %s %q (%d)", hit.Type, hit.Name, id)); err != nil {
+		return err
+	}
+	if _, sent, err := sendWrite(cmd, flags, s, ctx, cronometer.RetireFoodRPC(id)); err != nil || !sent {
+		return err
+	}
+	out := map[string]any{"action": hit.Type + ".retire", "retired": []int64{id}, "name": hit.Name, "type": hit.Type}
+	if _, err := findMineWeb(ctx, s, id, ""); err == nil {
+		out["warning"] = "still listed by findMyFoods after retireFood"
+		out["verified_gone"] = false
 	} else {
 		out["verified_gone"] = true
 	}
@@ -586,7 +615,7 @@ func deleteMine(cmd *cobra.Command, flags *rootFlags, args []string, kind string
 func newCronoRecipesCmd(flags *rootFlags) *cobra.Command {
 	parent := &cobra.Command{
 		Use:   "recipes",
-		Short: "Create, show, delete, or list your recipes by ingredient weight",
+		Short: "Create, show, retire, or list your recipes by ingredient weight",
 		Long: `Recipes are weight-based: each --ingredient is FOOD_ID:GRAMS (ids from
 'foods search' or 'foods custom list'). Cronometer stores recipe nutrients per
 100 g of the batch, and Cronometer computes the batch weight itself: there is
@@ -597,8 +626,8 @@ live 2026-11-09: a custom food used as an ingredient is left out of the batch
 weight but its nutrients are counted, which inflates per-100 g values; set a
 cooked weight in the Cronometer app if you need one. Every ingredient must have
 a 1 g measure. There is no 'recipes edit' yet (an edit test dropped the serving
-measure); edit recipes in the app. Needs 'auth mobile-login'; deletes also need
-'auth login'. CRONOMETER_READ_ONLY=1 refuses every write.`,
+measure); edit recipes in the app. Needs 'auth mobile-login'; retire (alias delete)
+needs only 'auth login'. CRONOMETER_READ_ONLY=1 refuses every write.`,
 		RunE: parentNoSubcommandRunE(flags),
 	}
 	list := &cobra.Command{
@@ -687,11 +716,15 @@ measure); edit recipes in the app. Needs 'auth mobile-login'; deletes also need
 	bind(create)
 
 	del := &cobra.Command{
-		Use:     "delete <recipe-id>",
-		Short:   "Delete one of your recipes (needs --yes; web deleteFood)",
-		Example: `  cronometer-cli recipes delete <recipe-id> --yes`,
+		Use:     "retire <recipe-id>",
+		Aliases: []string{"delete"},
+		Short:   "Retire one of your recipes (needs --yes; web retireFood; alias: delete)",
+		Long: `Retires the recipe the way Cronometer's web app removes it: it leaves your
+food list, while diary entries that already use it are kept. Only your own
+recipes (web findMyFoods) are accepted. 'delete' is kept as an alias.`,
+		Example: `  cronometer-cli recipes retire <recipe-id> --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return deleteMine(cmd, flags, args, "recipe")
+			return retireMine(cmd, flags, args, "recipe")
 		},
 	}
 	parent.AddCommand(annotateRead(list), newShowCmd(flags, "recipe"), create, del)

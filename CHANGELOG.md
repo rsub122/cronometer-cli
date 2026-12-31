@@ -2,6 +2,36 @@
 
 Newest first.
 
+## v0.6.7 (2026-12-31)
+
+Changed
+- Removing a custom food or recipe now retires it the way Cronometer's web
+  app does, with `retireFood(nonce, foodId, 0)` (no replacement food). The
+  web app's build no longer references `deleteFood` (drift issue #2); the
+  server still answered it, but the CLI no longer sends it. A retired food
+  leaves `foods mine`; diary entries, recipes and repeat items that already
+  use it are kept.
+- New commands `foods retire`, `foods custom retire` and `recipes retire`
+  (needs `--yes`). `delete` is kept as an alias of each and also retires.
+  The output reports `action` (`food.retire` / `recipe.retire`),
+  `retired`, `name`, `type` and `verified_gone` (the food was re-read
+  from `foods mine` after the call); `deleted` is no longer reported.
+- The ownership check (your own food, of the right kind) now reads the web
+  `findMyFoods` list behind `foods mine`, so `foods custom retire` and
+  `recipes retire` need only the `auth login` web session, not the mobile
+  session.
+- MCP tools renamed with the commands: `foods_delete` -> `foods_retire`,
+  `foods_custom_delete` -> `foods_custom_retire`, `recipes_delete` ->
+  `recipes_retire`. The tool count is unchanged (82 tools, 39 read-only).
+- Drift check: `deleteFood` is recorded under `removed_rpcs` with a note
+  (dropped from the web build, server still answered it) and left the write
+  list; `retireFood` is checked against the web build instead.
+
+Fixed
+- `diary find-food`: an empty `--trend=` or `--compare=` exits 2 like
+  other invalid values, instead of silently showing the plain ranking.
+- `wrapped` for the current year is reported as partial on Dec 31 too.
+
 ## v0.6.6 (2026-12-21)
 
 Added

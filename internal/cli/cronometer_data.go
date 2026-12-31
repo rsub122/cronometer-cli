@@ -337,7 +337,7 @@ combined with --rebuild-nutrients.`,
 			if err != nil {
 				return err
 			}
-			if v2.active() {
+			if v2.active(cmd) {
 				return runFindFoodV2(cmd, flags, &v2, q, limit, rebuild, r)
 			}
 			defaults := []string{"food_name", "count", "days", "first_day", "last_day", "energy_kcal_total", "protein_g_total"}

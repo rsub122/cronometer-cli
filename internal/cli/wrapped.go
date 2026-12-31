@@ -172,7 +172,9 @@ calls.skipped_sections (the result is still printed).`,
 			end := time.Date(year, 12, 31, 0, 0, 0, 0, time.UTC)
 			today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 			partial := false
-			if end.After(today) {
+			// The current year is partial through Dec 31 too: today's diary
+			// can still change.
+			if !end.Before(today) {
 				end, partial = today, true
 			}
 			opts := wrappedOpts{year: year, start: start, end: end, partial: partial, top: top, maxCalls: maxCalls,

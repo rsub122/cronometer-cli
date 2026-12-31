@@ -16,9 +16,9 @@ var readOnlyMustDrop = []string{
 	"diary_copy_day", "diary_copy_meal", "diary_complete", "diary_incomplete",
 	"water_add", "water_remove", "exercises_add", "exercises_edit", "exercises_delete",
 	"notes_add", "notes_edit", "notes_delete", "biometrics_add", "biometrics_edit", "biometrics_delete",
-	"fasts_add", "fasts_edit", "fasts_delete", "foods_delete", "repeat_items_add", "repeat_items_delete",
+	"fasts_add", "fasts_edit", "fasts_delete", "foods_retire", "repeat_items_add", "repeat_items_delete",
 	"targets_set_fixed", "targets_set_ratio", "targets_set_template",
-	"foods_custom_create", "foods_custom_edit", "foods_custom_delete", "recipes_create", "recipes_delete",
+	"foods_custom_create", "foods_custom_edit", "foods_custom_retire", "recipes_create", "recipes_retire",
 }
 
 // Reads that must stay.
@@ -68,7 +68,7 @@ func TestReadOnlyModeDefaultKeepsWrites(t *testing.T) {
 	s := server.NewMCPServer("cronometer", "test")
 	RegisterTools(s)
 	tools := s.ListTools()
-	for _, name := range []string{"diary_add", "water_add", "diary_dupes", "foods_custom_create", "foods_custom_edit", "foods_custom_delete", "recipes_create", "recipes_delete"} {
+	for _, name := range []string{"diary_add", "water_add", "diary_dupes", "foods_custom_create", "foods_custom_edit", "foods_custom_retire", "recipes_create", "recipes_retire"} {
 		if _, ok := tools[name]; !ok {
 			t.Fatalf("default mode must still register %q", name)
 		}

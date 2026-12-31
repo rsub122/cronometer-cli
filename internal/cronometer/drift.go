@@ -26,8 +26,8 @@ const probeDate = "2030-03-17"
 
 // writeRPCs are the CronometerService methods the write commands send.
 var writeRPCs = []string{
-	"addFast", "addRepeatItem", "clearDay", "copyDay", "deleteFast", "deleteFood", "deleteRepeatItem",
-	"editDiaryEntries", "editFast", "removeServing", "setDayComplete", "setUserPreference", "updateDiary",
+	"addFast", "addRepeatItem", "clearDay", "copyDay", "deleteFast", "deleteRepeatItem",
+	"editDiaryEntries", "editFast", "removeServing", "retireFood", "setDayComplete", "setUserPreference", "updateDiary",
 	"updateMacroTargetTemplate",
 }
 
@@ -66,6 +66,11 @@ func UsedRPCs() map[string]string {
 // build, still answered by the server). Cronometer removed it from the
 // server by 2026-12-15, so it left the gwt read allow-list and is recorded
 // in RemovedRPCs instead; it is no longer probed.
+//
+// deleteFood left the web build by 2026-12-31 (issue #2) while the server
+// still answers it. The web app now retires foods with retireFood, so the
+// CLI switched to that in v0.6.7 and deleteFood is recorded in RemovedRPCs
+// rather than kept here.
 var KnownNotInWebBuild = map[string]string{}
 
 var (

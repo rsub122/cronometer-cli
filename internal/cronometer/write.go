@@ -316,9 +316,12 @@ func DeleteRepeatItemRPC(uid, id int64) *RPC {
 	return NewRPC("deleteRepeatItem", tString, "I", "I").Nonce().Int(uid).Int(id)
 }
 
-// DeleteFoodRPC deletes one of the user's custom foods/recipes.
-func DeleteFoodRPC(foodID int64) *RPC {
-	return NewRPC("deleteFood", tString, "I").Nonce().Int(foodID)
+// RetireFoodRPC retires one of the user's custom foods/recipes the way the
+// web app does since 2026-12 (retireFood(nonce, foodId, replacementFoodId)
+// with no replacement). The food leaves findMyFoods; diary entries, recipes
+// and repeat items that already use it are kept.
+func RetireFoodRPC(foodID int64) *RPC {
+	return NewRPC("retireFood", tString, "I", "I").Nonce().Int(foodID).Int(0)
 }
 
 // SetUserPreferenceRPC is the route the web app's macro-split editor uses

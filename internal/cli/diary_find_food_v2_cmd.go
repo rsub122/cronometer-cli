@@ -16,8 +16,12 @@ type findFoodV2 struct {
 	compare  string
 }
 
-func (o *findFoodV2) active() bool {
-	return o.byDay || strings.TrimSpace(o.group) != "" || o.variants || o.trend != "" || o.compare != ""
+// active reports whether a v0.6.6 option was given. An explicitly empty
+// --trend= or --compare= counts, so the v2 validation rejects it (exit 2)
+// instead of silently falling back to the v1 ranking.
+func (o *findFoodV2) active(cmd *cobra.Command) bool {
+	return o.byDay || strings.TrimSpace(o.group) != "" || o.variants || o.trend != "" || o.compare != "" ||
+		cmd.Flags().Changed("trend") || cmd.Flags().Changed("compare")
 }
 
 // views counts the row views requested (the default ranking counts as one

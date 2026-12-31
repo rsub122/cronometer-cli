@@ -129,4 +129,5 @@ var RemovedRPCs = map[string]string{
 	"getFood":            "removed by Cronometer around 2026-12-05; food details now come from REST GET /api/v3/food/{id} (cronometer-cli foods get <id>)",
 	"getNutrientInfo":    "removed by Cronometer by 2026-12-10 (IncompatibleRemoteServiceException); only gwt read exposed it, no command used it",
 	"getRecentExercises": "removed by Cronometer by 2026-12-15 (IncompatibleRemoteServiceException); only gwt read exposed it, no command used it; 'exercises' reads the exercises export",
+	"deleteFood":         "dropped from Cronometer's web app build by 2026-12-31 (drift issue #2); the server still answered it then, but the web app retires foods with retireFood(nonce, foodId, 0), which foods retire / foods custom retire / recipes retire use since v0.6.7",
 }

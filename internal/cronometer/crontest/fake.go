@@ -395,6 +395,10 @@ type Fake struct {
 	Prefs    map[string]string
 	Template Obj
 	MyFoods  map[int64]string
+	// MyRecipes marks MyFoods ids that findMyFoods reports as recipes.
+	MyRecipes map[int64]bool
+	// Retired lists ids retired with retireFood, in order.
+	Retired  []int64
 	Fasts    map[int64]bool
 	FastObjs map[int64]Obj
 	Repeats  map[int64]string
@@ -490,7 +494,7 @@ func New(t *testing.T) *Fake {
 	tpl.F[7], tpl.F[8], tpl.F[11] = true, cronometer.IntegerValue(0), "Default Macronutrient Targets"
 	f := &Fake{nonce: 1, nextID: 1000, Days: map[string][]Obj{}, Complete: map[string]bool{},
 		Prefs:    map[string]string{"macroProtein": "25", "macroCarbs": "50", "macroLipids": "25", "macro.keto.level": "Moderate"},
-		Template: tpl, MyFoods: map[int64]string{MyFoodID: "Fake Bar"}, Fasts: map[int64]bool{77: true}, Repeats: map[int64]string{},
+		Template: tpl, MyFoods: map[int64]string{MyFoodID: "Fake Bar"}, MyRecipes: map[int64]bool{}, Fasts: map[int64]bool{77: true}, Repeats: map[int64]string{},
 		Search: []map[string]any{
 			{"id": int64(BananaID + 1), "name": "Banana, Fresh (other brand)", "measureId": int64(99), "measureDisplayName": "1 medium - 118g", "source": "CRDB", "type": "FOOD"},
 			{"id": int64(BananaID), "name": "Banana, Fresh", "measureId": int64(41), "measureDisplayName": "1 medium - 118g", "source": "NCCDB", "type": "FOOD"},
@@ -849,7 +853,11 @@ func (f *Fake) handle(w http.ResponseWriter, req *Request) (string, error) {
 		for id, name := range f.MyFoods {
 			h := cronometer.NewObj("com.cronometer.shared.foods.models.SearchHit")
 			h.F[2], h.F[6] = id, name
-			h.F[12] = Obj{Type: "com.cronometer.shared.foods.FoodType", F: []any{int64(0)}}
+			ft := int64(0)
+			if f.MyRecipes[id] {
+				ft = 1
+			}
+			h.F[12] = Obj{Type: "com.cronometer.shared.foods.FoodType", F: []any{ft}}
 			out = append(out, h)
 		}
 		if out == nil {
@@ -950,12 +958,19 @@ func (f *Fake) handle(w http.ResponseWriter, req *Request) (string, error) {
 	case "deleteRepeatItem":
 		delete(f.Repeats, argInt(a[2]))
 		return voidOK, nil
-	case "deleteFood":
+	case "retireFood":
+		// retireFood(nonce, foodId, replacementFoodId); the CLI always
+		// sends replacement 0 like the web app's plain retire.
 		id := argInt(a[1])
 		if _, ok := f.MyFoods[id]; !ok {
 			return "", fmt.Errorf("no custom food %d", id)
 		}
+		if argInt(a[2]) != 0 {
+			return "", fmt.Errorf("unexpected replacement food %d", argInt(a[2]))
+		}
 		delete(f.MyFoods, id)
+		delete(f.MyRecipes, id)
+		f.Retired = append(f.Retired, id)
 		return voidOK, nil
 	case "setUserPreference":
 		f.Prefs[a[2].(string)] = a[3].(string)

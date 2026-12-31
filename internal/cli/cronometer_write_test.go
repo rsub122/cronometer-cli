@@ -223,12 +223,16 @@ func TestWriteCommandsAgainstFakeServer(t *testing.T) {
 	if !strings.Contains(out, "Fake Bar") {
 		t.Fatalf("foods mine: %s", out)
 	}
-	wantExit(t, 3, "foods", "delete", "9999", "--yes")
-	wantExit(t, 2, "foods", "delete", "3003")
-	runJSON(t, "foods", "delete", "3003", "--yes")
-	if len(f.MyFoods) != 0 {
-		t.Fatal("food delete")
+	wantExit(t, 3, "foods", "retire", "9999", "--yes")
+	wantExit(t, 2, "foods", "retire", "3003")
+	if m := runJSON(t, "foods", "retire", "3003", "--yes"); m["verified_gone"] != true || m["action"] != "food.retire" {
+		t.Fatalf("foods retire: %v", m)
 	}
+	if len(f.MyFoods) != 0 || len(f.Retired) != 1 || f.Retired[0] != 3003 {
+		t.Fatalf("food retire: %v %v", f.MyFoods, f.Retired)
+	}
+	// 'foods delete' is an alias that retires; the ids are gone now.
+	wantExit(t, 3, "foods", "delete", "3003", "--yes")
 
 	// targets
 	wantExit(t, 2, "targets", "set-ratio", "--protein", "30", "--carbs", "40", "--fat", "30")

@@ -274,6 +274,11 @@ func TestFindFoodV2EmptyFlagValuesAreUsageErrors(t *testing.T) {
 	for _, c := range [][]string{
 		{"diary", "find-food", "x", "--trend", " ", "--dry-run"},
 		{"diary", "find-food", "x", "--compare", " ", "--dry-run"},
+		{"diary", "find-food", "x", "--trend=", "--dry-run"},
+		{"diary", "find-food", "x", "--compare=", "--dry-run"},
+		{"diary", "find-food", "x", "--trend", "", "--dry-run"},
+		{"diary", "find-food", "x", "--compare", ""},
+		{"diary", "find-food", "x", "--trend="},
 	} {
 		if _, errOut, code := runCLIStreams(t, c...); code != 2 {
 			t.Errorf("%v: exit %d, want 2 (%s)", c, code, errOut)

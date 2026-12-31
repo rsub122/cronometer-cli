@@ -130,9 +130,9 @@ Drop `--read-only` to allow write tools. The server also speaks streamable HTTP 
 | `auth` | `login`, `status`, `logout`, `keepalive`; `mobile-login` for custom food and recipe writes |
 | `diary` | Read the food log (`day`, `find-food`, `dupes`) and write it (`add`, `quick-add`, `edit`, `delete`, `copy-day`, `copy-meal`, `clear`, `complete`) |
 | `nutrition` | `daily` (also as a `dailysummary.csv`-compatible file with `--format cronometer-csv`, and without a diary group via `--exclude-group`), `totals`, `remaining`, `vs-targets` |
-| `foods` | `search`, `get`, `measures`, `recent`/`frequent`, `mine`, `custom`, `delete` |
+| `foods` | `search`, `get`, `measures`, `recent`/`frequent`, `mine`, `custom`, `retire` (alias `delete`) |
 | `wrapped` (alias `year-review`) | Year in review (`wrapped --year 2026`): days logged and streaks, totals and averages, highest and lowest days, top foods by count, days logged and share of calories and macros, fasts, first and last weight, monthly trend. Read-only, 0 exports; `--json` for the data, `--max-calls` caps the reads. MCP tool `year_review` |
-| `recipes` | `list`, `show`, `create`, `delete` |
+| `recipes` | `list`, `show`, `create`, `retire` (alias `delete`) |
 | `water` | Show and log water |
 | `biometrics` | `list`, `recent`, `metrics`, `add`, `edit`, `delete` |
 | `exercises`, `notes` | Read and write logged exercises and diary notes |
@@ -207,6 +207,8 @@ run and opens or updates an issue labelled `drift-check`. Run the same check
 yourself with `cronometer-cli gwt check --unauthenticated --json`.
 
 Exit codes: 0 success, 1 other error, 2 usage error, 3 not found, 4 not logged in or session expired, 5 Cronometer error or outage, 7 export limit or rate limit reached, 10 configuration error.
+
+Since v0.6.7, removing a custom food or recipe (`foods retire`, `foods custom retire`, `recipes retire`; `delete` still works as an alias) retires it like Cronometer's web app does (`retireFood`): it leaves `foods mine`, while diary entries, recipes and repeat items that already use it are kept. It needs only the `auth login` web session. The MCP tools are `foods_retire`, `foods_custom_retire` and `recipes_retire` (formerly `*_delete`).
 
 Known limits: recipes cannot be edited and their cooked weight cannot be set (Cronometer computes the batch weight); micronutrient targets are not supported; the calorie target is computed by Cronometer and cannot be set directly. Free Cronometer accounts have not been tested.
 

@@ -94,6 +94,7 @@ func (fm *fakeMobile) serve(w http.ResponseWriter, r *http.Request) {
 		fm.gwt.MyFoods[id] = d["name"].(string)
 		if igs, ok := d["ingredients"].([]any); ok {
 			fm.kinds[id] = "recipe"
+			fm.gwt.MyRecipes[id] = true
 			// emulate the live server: custom-food ingredients (ids >= 9000
 			// here) are left out of the stored batch weight
 			w := 0.0
@@ -187,24 +188,43 @@ func TestCustomFoodsAndRecipesCLI(t *testing.T) {
 	wantExit(t, 2, "recipes", "create", "--name", "ZZ PP Test ro", "--ingredient", "500:10")
 	wantExit(t, 2, "foods", "custom", "edit", itoa(id), "--kcal", "1")
 	wantExit(t, 2, "recipes", "delete", itoa(rid), "--yes")
+	wantExit(t, 2, "recipes", "retire", itoa(rid), "--yes")
+	wantExit(t, 2, "foods", "custom", "retire", itoa(id), "--yes")
 	wantExit(t, 0, "foods", "custom", "list")
 	if fm.adds != n {
 		t.Fatal("write sent in read-only mode")
 	}
 	t.Setenv(cronometer.ReadOnlyEnv, "")
 
-	// deletes need --yes and only accept your own ids of the right kind
-	wantExit(t, 2, "recipes", "delete", itoa(rid))
-	wantExit(t, 3, "foods", "custom", "delete", itoa(rid), "--yes")
-	m = runJSON(t, "recipes", "delete", itoa(rid), "--yes")
-	if m["verified_gone"] != true {
+	// retire needs --yes and only accepts your own ids of the right kind,
+	// checked against the web findMyFoods list; the mobile session is not
+	// used (it may be dead).
+	wantExit(t, 2, "recipes", "retire", itoa(rid))
+	wantExit(t, 3, "foods", "custom", "retire", itoa(rid), "--yes")
+	wantExit(t, 3, "recipes", "retire", itoa(id), "--yes")
+	wantExit(t, 3, "recipes", "retire", "123456", "--yes")
+	fm.failMyFoods = map[string]any{"result": "FAIL", "error": "Authentication Failed"}
+	hits := fm.myFoodsHits
+	m = runJSON(t, "recipes", "retire", itoa(rid), "--yes")
+	if m["verified_gone"] != true || m["action"] != "recipe.retire" {
 		t.Fatalf("%v", m)
 	}
-	runJSON(t, "recipes", "delete", itoa(rid2), "--yes")
+	if fm.myFoodsHits != hits {
+		t.Fatal("retire read the mobile get_myfoods list")
+	}
+	// 'delete' stays as an alias that retires
+	m = runJSON(t, "recipes", "delete", itoa(rid2), "--yes")
+	if m["action"] != "recipe.retire" {
+		t.Fatalf("%v", m)
+	}
 	m = runJSON(t, "foods", "custom", "delete", itoa(id), "--yes")
-	if m["verified_gone"] != true || len(fm.gwt.MyFoods) != 0 {
+	if m["verified_gone"] != true || m["action"] != "food.retire" || len(fm.gwt.MyFoods) != 0 {
 		t.Fatalf("%v %v", m, fm.gwt.MyFoods)
 	}
+	if len(fm.gwt.Retired) != 3 {
+		t.Fatalf("retired %v", fm.gwt.Retired)
+	}
+	fm.failMyFoods = nil
 }
 
 func itoa(v int64) string { b, _ := json.Marshal(v); return string(b) }

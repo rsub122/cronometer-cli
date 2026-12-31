@@ -1789,44 +1789,17 @@ food_id) is not a food id and exits 3 with a hint.`,
 		},
 	}
 	del := &cobra.Command{
-		Use:   "delete <food-id>",
-		Short: "Delete one of your custom foods or recipes (deleteFood; needs --yes)",
-		Long: `Only ids listed by 'foods mine' are accepted, so a database food can't be
-targeted by mistake. Diary entries that used the food are not removed.`,
-		Example: `  cronometer-cli foods delete <food-id> --yes  # id from foods mine`,
+		Use:     "retire <food-id>",
+		Aliases: []string{"delete"},
+		Short:   "Retire one of your custom foods or recipes (web retireFood; needs --yes; alias: delete)",
+		Long: `Only ids listed by 'foods mine' (web findMyFoods) are accepted, so a database
+food can't be targeted by mistake. Retiring is what Cronometer's web app does
+when you remove a custom food: it leaves 'foods mine', while diary entries,
+recipes and repeat items that already use it are kept. 'delete' is kept as an
+alias and also retires.`,
+		Example: `  cronometer-cli foods retire <food-id> --yes  # id from foods mine`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) != 1 {
-				return cmd.Help()
-			}
-			id, err := strconv.ParseInt(args[0], 10, 64)
-			if err != nil {
-				return usageErr(fmt.Errorf("food id must be numeric"))
-			}
-			s, ctx, done, err := writeSetup(cmd, flags)
-			if err != nil {
-				return err
-			}
-			defer done()
-			fs, err := s.c.MyFoods(ctx)
-			if err != nil {
-				return mapCronoErr(err)
-			}
-			var hit *cronometer.MyFood
-			for i := range fs {
-				if fs[i].ID == id {
-					hit = &fs[i]
-				}
-			}
-			if hit == nil {
-				return notFoundErr(fmt.Errorf("food %d is not one of your custom foods/recipes (see foods mine)", id))
-			}
-			if err := requireYes(cmd, flags, fmt.Sprintf("delete your %s %q (%d)", hit.Type, hit.Name, id)); err != nil {
-				return err
-			}
-			if _, sent, err := sendWrite(cmd, flags, s, ctx, cronometer.DeleteFoodRPC(id)); err != nil || !sent {
-				return err
-			}
-			return emitWrite(cmd, flags, map[string]any{"action": "food.delete", "deleted": []int64{id}, "name": hit.Name})
+			return retireMine(cmd, flags, args, "")
 		},
 	}
 	parent.AddCommand(annotateRead(mine), annotateRead(measures), del, newFoodsCustomCmd(flags))

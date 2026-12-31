@@ -85,8 +85,9 @@ func TestSimpleWritesMatchReference(t *testing.T) {
 			"7|0|9|https://cronometer.com/cronometer/|H|com.cronometer.shared.rpc.CronometerService|setDayComplete|java.lang.String/2004016611|com.cronometer.shared.entries.models.Day/782579793|Z|I|N|1|2|3|4|4|5|6|7|8|9|6|1|1|2030|1|1000001|"},
 		{"setUserPreference", SetUserPreferenceRPC(1000001, "macroProtein", "26"),
 			"7|0|9|https://cronometer.com/cronometer/|H|com.cronometer.shared.rpc.CronometerService|setUserPreference|java.lang.String/2004016611|I|N|macroProtein|26|1|2|3|4|4|5|6|5|5|7|1000001|8|9|"},
-		{"deleteFood", DeleteFoodRPC(3003),
-			"7|0|7|https://cronometer.com/cronometer/|H|com.cronometer.shared.rpc.CronometerService|deleteFood|java.lang.String/2004016611|I|N|1|2|3|4|2|5|6|7|3003|"},
+		// Live web app shape (2026-12-31): retireFood(nonce, foodId, replacementFoodId=0).
+		{"retireFood", RetireFoodRPC(3003),
+			"7|0|7|https://cronometer.com/cronometer/|H|com.cronometer.shared.rpc.CronometerService|retireFood|java.lang.String/2004016611|I|N|1|2|3|4|3|5|6|6|7|3003|0|"},
 	}
 	for _, c := range cases {
 		if got := encodeNoSession(t, c.r); got != c.want {

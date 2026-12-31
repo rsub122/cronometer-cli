@@ -143,10 +143,10 @@ Rules shared by every write:
 | `fasts edit FAST_ID --yes [--start|--end|--goal-hours|--name]` | Edit a fast | `editFast` | history |
 | `fasts delete FAST_ID --yes` | Delete a fast | `deleteFast` | history |
 | `repeat-items add --food ID --days mon,wed --meal M --yes` / `delete ID --yes` | Recurring foods | `addRepeatItem` / `deleteRepeatItem` | **future days, every week** |
-| `foods delete FOOD_ID --yes` | Delete one of your custom foods/recipes (only ids listed by `foods mine`) | `deleteFood` | **account** |
+| `foods retire FOOD_ID --yes` (alias `foods delete`) | Retire one of your custom foods/recipes like the web app does: it leaves `foods mine`; diary entries, recipes and repeat items that use it are kept (only ids listed by `foods mine`). MCP `foods_retire` | `findMyFoods` + `retireFood` (no replacement) | **account** |
 | `foods custom create --name N --serving-g G --kcal K [--protein --fat --carbs --fiber --sugar --sodium-mg --sat-fat --nutrient ID=AMT]` | New custom food (per-serving values; stored per 100 g; g/oz measures added) | mobile `add_food` | **account** |
 | `foods custom edit ID [same flags] --yes` | Change only the passed fields; same id | mobile `add_food` (id kept) | **account** |
-| `foods custom delete ID --yes` / `recipes delete ID --yes` | Delete your own custom food / recipe | web `deleteFood` | **account** |
+| `foods custom retire ID --yes` / `recipes retire ID --yes` (alias `delete`) | Retire your own custom food / recipe (kind checked against `foods mine`; web session only). MCP `foods_custom_retire` / `recipes_retire` | web `findMyFoods` + `retireFood` | **account** |
 | `recipes create --name N --ingredient FOOD_ID:GRAMS... [--serving-g G --serving-name S]` | Weight-based recipe (every ingredient by its 1 g measure). Read `stored_batch_grams` / `warning` in the output | mobile `get_foods` + `add_food` | **account** |
 | `foods custom list/show`, `recipes list/show` | Read your custom foods / recipes as stored | mobile `get_myfoods`, `get_foods` | read |
 | `auth mobile-login [--code N]`, `auth mobile-status` | One-time mobile sign-in (env credentials; 0600 session file) | mobile `/api/v2/login` | local |
